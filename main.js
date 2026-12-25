@@ -319,14 +319,24 @@
   hold.addEventListener("click", () => { frozen = !frozen; hold.textContent = frozen ? "Play" : "Pause"; });
 
   // ── The film
-  const film = $("#player"), play = $("#play");
+  // It lives on YouTube, and nothing of YouTube's is loaded until you press play. YouTube then says when it plays and pauses.
+  const film = { paused: true, box: $("#player") }, play = $("#play");
   // Its cover is the portrait being drawn, and the person asking for it, until you press play
   const cover = $("#cover"), me = $("#me"); cover.defaultPlaybackRate = cover.playbackRate = 1.6;
   new IntersectionObserver(([e]) => { const on = e.isIntersecting && !play.hidden && !still.matches; [cover, me].forEach((v) => on ? v.play().catch(() => {}) : v.pause()); }, { threshold: 0.3 }).observe($(".film__frame"));
-  film.controls = false;
-  play.addEventListener("click", () => { play.hidden = true; cover.pause(); me.pause(); film.controls = true; film.play().catch(() => {}); film.focus(); });
-  ["play", "pause", "ended"].forEach((e) => film.addEventListener(e, () => document.documentElement.classList.toggle("film-on", !film.paused && !film.ended)));
-  film.addEventListener("pause", () => start());
+  const showing = (on) => { film.paused = !on; document.documentElement.classList.toggle("film-on", on); if (!on) start(); };
+  play.addEventListener("click", () => {
+    play.hidden = true; cover.pause(); me.pause();
+    const f = document.createElement("iframe"); f.title = "The film, on YouTube"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.src = `https://www.youtube-nocookie.com/embed/${film.box.dataset.film}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+    f.addEventListener("load", () => f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', "https://www.youtube-nocookie.com"));
+    addEventListener("message", (e) => {
+      if (e.source !== f.contentWindow) return;
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      const state = d.event === "onStateChange" ? d.info : d.info?.playerState; if (state === 1) showing(true); else if (state === 0 || state === 2) showing(false);
+    });
+    film.box.append(f); f.focus();
+  });
 
   $$("[data-copy]").forEach((button) => {
     let again; const text = $("#" + button.dataset.copy);

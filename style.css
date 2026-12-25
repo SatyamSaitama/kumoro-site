@@ -112,7 +112,8 @@ html:not(.js) .stage__pause { display: none; }
 
 .film { max-width: calc(60rem + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-xl) var(--gutter) 0; scroll-margin-top: 4rem; }
 .film__frame { position: relative; border-radius: var(--radius-frame); overflow: hidden; background: var(--color-night); box-shadow: 0 2rem 5rem -1rem var(--color-shadow); }
-.film__frame video { width: 100%; aspect-ratio: 16 / 9; }
+.film__frame video, .film__frame iframe, .film__link img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; }
+.js .film__link { display: block; visibility: hidden; } .film__frame iframe { position: absolute; z-index: 1; inset: 0; height: 100%; }
 .film__cover { position: absolute; inset: 0; pointer-events: none; }
 .film-on .film__cover, .film__play[hidden] ~ .film__cover, html:not(.js) .film__cover { display: none; }
 .film__play { display: none; position: absolute; z-index: 1; inset: 0; width: 100%; }
