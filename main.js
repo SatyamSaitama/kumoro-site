@@ -184,11 +184,11 @@
   // ── The opening: six windows leave the orb and circle it. One after another, a request is typed, its window grows
   // where it is and does it from the start, and the arrow goes from one to the next.
   const stage = $("#stage"), hold = $("#still"), INTRO = 1.5, TURN = 2 * PI / 46;
-  const ASKS = [["portrait", 4.3], ["netflix", 2.9], ["neural", 3.1],
-    ["compressor", 3], ["sales", 3], ["typing", 2.9]];
+  const ASKS = [["portrait", 4.3], ["email", 3.6], ["neural", 3.1], ["sales", 3],
+    ["netflix", 2.9], ["remind", 2.9], ["compressor", 3]], GATHER = 1.5;   // then they all go back into the orb, and out again
   const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player), total = ASKS.reduce((n, a) => n + a[1], 0);
   // Placed so that each one is on its way past the side of the orb when its turn comes
-  const PLACE = [3.35, 0.2, 2.3, 5.45, 4.4, 1.25], win = cards.map(() => ({ out: 0, big: 0 }));
+  const PLACE = [3.59, 6.18, 2.69, 5.29, 1.8, 4.49, 0.9], win = cards.map(() => ({ out: 0, big: 0 }));
   let clockAt = -INTRO, turned = 0, frozen = false, active = -1;
   // The portrait is a real recording: all of it, quickly, so you see every line being drawn
   shows[0].preload = "auto"; shows[0].defaultPlaybackRate = shows[0].playbackRate = 3;
@@ -201,8 +201,9 @@
     shows[i].currentTime = 0;
   }
   function opening(dt) {
-    if (!frozen) { clockAt += dt; if (clockAt >= total) clockAt -= total; }
+    if (!frozen) { clockAt += dt; if (clockAt >= total + GATHER) { clockAt = -INTRO + 0.35; turned = 0; } }
     if (clockAt < 0) return { to: null, state: "ready" };
+    if (clockAt >= total) { choose(-1); return { to: null, state: "listening" }; }
     let i = 0, t = clockAt; while (t >= ASKS[i][1]) t -= ASKS[i++][1];
     choose(i);
     cards.forEach((c, k) => c.classList.toggle("asked", k === i && t < 1.1 && !frozen));
@@ -210,20 +211,30 @@
     return { to: $$("b", cards[i])[t < 1.35 ? 0 : 1], state: "working" };
   }
   // Every frame: around the orb, out of it at the start, back into it as it rises into the bar
+  // The circle lies tilted, like a plate: below the orb is near, above it is far, and what is far passes behind.
+  const look3 = { x: 0, y: 0, tx: 0, ty: 0 };
+  addEventListener("pointermove", (e) => { look3.tx = e.clientX / innerWidth - 0.5; look3.ty = e.clientY / innerHeight - 0.5; }, { passive: true });
   function orbit(dt) {
     if (!frozen) turned += dt * TURN;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), phone = innerWidth <= 640, tablet = innerWidth <= 1024;
-    const rx = (phone ? 7.2 : tablet ? 17 : 24) * rem, ry = (phone ? 9.4 : 10.9) * rem, small = phone ? 0.46 : 0.66;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), phone = innerWidth <= 640, tablet = innerWidth <= 1024, ease = 1 - Math.exp(-dt * 4);
+    const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.2 : 10.4) * rem, small = phone ? 0.44 : 0.62;
+    look3.x += (look3.tx - look3.x) * ease; look3.y += (look3.ty - look3.y) * ease;
     stage.classList.toggle("gone", risen > 0.5);
     cards.forEach((c, k) => {
-      const w = win[k], a = PLACE[k] + turned, on = k === active;
-      w.out += ((clockAt > -INTRO + 0.2 + k * 0.11 && risen < 0.4 + ((k * 5) % 6) * 0.06 ? 1 : 0) - w.out) * (1 - Math.exp(-dt * 5.5));
+      const w = win[k], a = PLACE[k] + turned, on = k === active, order = ((k * 5) % 7) * 0.05;
+      const out = clockAt > -INTRO + 0.2 + k * 0.1 && clockAt < total + k * 0.07 && risen < 0.4 + order;
+      w.out += ((out ? 1 : 0) - w.out) * (1 - Math.exp(-dt * (out ? 5.5 : 7)));
       w.big += ((on && w.out > 0.5 ? 1 : 0) - w.big) * (1 - Math.exp(-dt * 8));
-      let x = cos(a) * rx, y = sin(a) * ry; const b = w.big, bx = phone ? x * 0.35 : x * 0.94, by = phone ? 10.2 * rem : y * (1 + 0.1 * Math.abs(sin(a)));
-      x = (x + (bx - x) * b) * w.out; y = (y + (by - y) * b) * w.out;
-      const flat = 1 - b, k1 = (small + (1 - small) * b) * (0.06 + 0.94 * w.out);
-      c.style.opacity = clamp(w.out * 3); c.style.zIndex = b > 0.3 ? 8 : 6;
-      c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) perspective(900px) rotateY(${(-14 * cos(a) * flat).toFixed(2)}deg) rotateX(${(9 * sin(a) * flat).toFixed(2)}deg) rotate(${(5 * cos(a) * sin(a) * 2 * flat).toFixed(2)}deg) scale(${k1.toFixed(3)})`;
+      const near = (sin(a) + 1) / 2, b = w.big, deep = near + (1 - near) * b, flat = 1 - b;      // 0 far, 1 near
+      let x = cos(a) * rx * (0.88 + 0.16 * near), y = sin(a) * ry;
+      const bx = phone ? x * 0.3 : x * 0.96, by = phone ? 10.2 * rem : Math.max(-7.6 * rem, y * 1.08);
+      x = (x + (bx - x) * b + look3.x * -46 * (0.3 + deep)) * w.out; y = (y + (by - y) * b + look3.y * -26 * (0.3 + deep)) * w.out;
+      const k1 = (small * (0.8 + 0.34 * near) + (1 - small * (0.8 + 0.34 * near)) * b) * (0.05 + 0.95 * w.out);
+      const ry3 = -26 * cos(a) * (0.32 + 0.68 * flat) + look3.x * 10, rx3 = 12 * sin(a) * flat - look3.y * 8;
+      c.style.opacity = clamp(w.out * 3); c.style.zIndex = b > 0.3 ? 8 : near > 0.42 ? 6 : 4;
+      c.style.filter = deep > 0.97 ? "" : `brightness(${(0.7 + 0.3 * deep).toFixed(2)})`;
+      c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) perspective(780px) rotateY(${ry3.toFixed(2)}deg) rotateX(${rx3.toFixed(2)}deg) rotate(${(4 * cos(a) * sin(a) * 2 * flat).toFixed(2)}deg) scale(${k1.toFixed(3)})`;
+      c.style.setProperty("--lx", `${(50 - cos(a) * 75).toFixed(0)}%`); c.style.setProperty("--ly", `${(50 - sin(a) * 85).toFixed(0)}%`); c.style.setProperty("--lit", (0.75 - 0.4 * b).toFixed(2));
     });
   }
   stage.classList.add("moving");
@@ -239,12 +250,14 @@
   ["play", "pause", "ended"].forEach((e) => film.addEventListener(e, () => document.documentElement.classList.toggle("film-on", !film.paused && !film.ended)));
   film.addEventListener("pause", () => start());
 
-  const copy = $("#copy"); let copyAgain;
-  copy.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText($("#code").textContent); copy.textContent = "Copied"; }
-    catch { getSelection().selectAllChildren($("#code")); copy.textContent = "Press ⌘C"; }
-    $("#said").textContent = copy.textContent === "Copied" ? "Install command copied" : "Command selected. Press Command C to copy";
-    clearTimeout(copyAgain); copyAgain = setTimeout(() => { copy.textContent = "Copy"; $("#said").textContent = ""; }, 2000);
+  $$("[data-copy]").forEach((button) => {
+    let again; const text = $("#" + button.dataset.copy);
+    button.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(text.textContent.trim()); button.textContent = "Copied"; }
+      catch { getSelection().selectAllChildren(text); button.textContent = "Press ⌘C"; }
+      $("#said").textContent = button.textContent === "Copied" ? "Install command copied" : "Command selected. Press Command C to copy";
+      clearTimeout(again); again = setTimeout(() => { button.textContent = "Copy"; $("#said").textContent = ""; }, 2000);
+    });
   });
 
   // ── Every frame
@@ -260,7 +273,7 @@
     // Nothing to draw while the film plays: it has its own orb, and the battery is yours
     running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
   }
-  const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => c.style.transform = c.style.opacity = ""); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
+  const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => c.removeAttribute("style")); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
   const start = () => { videos.forEach((v) => v.controls = still.matches); if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); if (!running) { running = true; requestAnimationFrame(frame); } } };
   still.addEventListener("change", start); start();
 })();
