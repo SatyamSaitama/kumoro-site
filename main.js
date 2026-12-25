@@ -60,7 +60,7 @@
     const p = new Path2D(), k = s * 0.16, tip = [s * 0.95, 0], up = [-s * 0.72, -s * 0.74], notch = [-s * 0.36, 0], low = [-s * 0.72, s * 0.74];
     p.moveTo((tip[0] + low[0]) / 2, (tip[1] + low[1]) / 2);
     p.arcTo(...tip, ...up, k * 0.8); p.arcTo(...up, ...notch, k); p.arcTo(...notch, ...low, k * 1.4); p.arcTo(...low, ...tip, k); p.closePath();
-    if (shadow) { g.lineJoin = "round"; g.strokeStyle = `rgba(2,10,52,${shadow * 0.02})`; for (let i = 1; i < 16; i++) { g.lineWidth = s * 0.036 * i; g.stroke(p); } g.fillStyle = `rgba(2,10,52,${shadow * 0.46})`; g.fill(p); return; }
+    if (shadow) { g.lineJoin = "round"; g.strokeStyle = `rgba(2,10,52,${shadow * 0.012})`; for (let i = 1; i < 16; i++) { g.lineWidth = s * 0.036 * i; g.stroke(p); } g.fillStyle = `rgba(2,10,52,${shadow * 0.24})`; g.fill(p); return; }
     const f = g.createLinearGradient(s * 0.9, 0, -s * 0.7, 0); f.addColorStop(0, "rgb(10,22,64)"); f.addColorStop(1, "rgb(26,52,138)");
     g.fillStyle = f; g.fill(p);
     g.strokeStyle = `rgba(255,255,255,${0.22 + 0.72 * contrast})`; g.lineWidth = Math.max(0.6, s * 0.045) + 1.25 * contrast; g.stroke(p);
