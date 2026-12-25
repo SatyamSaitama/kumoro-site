@@ -146,7 +146,7 @@
   })();
 
   // ── Things it can do
-  const track = $(".things__track"), things = $$(".things li"), pause = $("#pause"); let shown = -1, paused = false;
+  const track = $(".things__track"), things = $$(".things li"); let shown = -1, paused = false;
   track.style.setProperty("--n", things.length);
   const videos = things.map((li) => player($("figure", li))), seen = new Set(), of = new Map(videos.map((v) => [v.el || v, v]));
   const run = (v, on) => { if (on && !paused && !still.matches) v.play().catch(() => {}); else v.pause(); };
@@ -169,10 +169,8 @@
     run(v, e.isIntersecting && (!pinned.matches || videos[shown] === v));
   }), { threshold: 0.35 });
   of.forEach((v, el) => watch.observe(el));
-  pause.addEventListener("click", () => {
-    paused = !paused; pause.textContent = paused ? "Play the clips" : "Pause the clips";
-    videos.forEach((v, k) => run(v, seen.has(v) && (!pinned.matches || k === shown)));
-  });
+  // A click on a clip holds it, and another lets it go on
+  videos.forEach((v) => v.addEventListener?.("click", () => { paused = !paused; videos.forEach((o, n) => run(o, seen.has(o) && (!pinned.matches || n === shown))); }));
   const onLand = (el) => { const i = things.findIndex((li) => li.contains(el)); if (i >= 0) show(i); };
   pinned.addEventListener("change", () => { shown = -1; show(pinned.matches ? wanted() : 0); });
   show(0);
@@ -184,10 +182,37 @@
   function reached() {
     let best = stops[0]; const line = innerHeight * 0.85, atEnd = scrollY + innerHeight > document.documentElement.scrollHeight - 40;
     if (atEnd) return stops.at(-1);
-    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to && !s.link ? pointOf(s.to, true).y : s.el.getBoundingClientRect().top) < (s.link ? innerHeight * 0.35 : line)) best = s; }
+    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to && !s.link && !s.tour ? pointOf(s.to, true).y : s.el.getBoundingClientRect().top) < (s.link ? innerHeight * 0.35 : line)) best = s; }
     if (pinned.matches) { const r = track.getBoundingClientRect(); if (r.top < innerHeight * 0.45 && r.bottom > innerHeight * 0.8) best = stops.filter((s) => s.thing)[wanted()]; }
     return best;
   }
+
+  // ── The install steps, played one after another, twice, with the arrow doing each thing. When, and on what:
+  const steps = $$(".steps li"), copy = $("#copy"), TOUR = [
+    { long: 3.7, does: [[0, $("#space")], [1.9, $("#row")]] },
+    { long: 3.6, does: [[0, copy], [1.05, $("#paste")], [2.05, $("#enter")]] },
+    { long: 7.6, does: [[0.9, $("#yes")], [4.7, $("#app")]] },
+  ];
+  let step = -1, stepT = 0, plays = [0, 0, 0], target = copy;
+  function teach(dt) {
+    const box = steps[0].parentElement.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > innerHeight) {      // out of sight: ready to play again
+      if (plays.some(Boolean)) { plays = [0, 0, 0]; step = -1; target = copy; steps.forEach((li) => li.classList.remove("go", "on")); }
+      return;
+    }
+    const near = steps.map((li) => { const r = $(".how", li).getBoundingClientRect(), y = r.top + r.height / 2; return y > 90 && y < innerHeight - 20; });
+    stepT += dt;
+    if (step < 0 || stepT > TOUR[step].long || !near[step]) {
+      const next = [1, 2, 3].map((n) => (step + n + 3) % 3).find((n) => near[n] && plays[n] < 2) ?? -1;
+      steps.forEach((li, n) => li.classList.toggle("on", n === next));
+      if (next >= 0) { const c = steps[next].classList; c.remove("go"); void steps[next].offsetWidth; c.add("go"); plays[next]++; stepT = 0; } else target = copy;
+      step = next;
+    }
+    if (step < 0) return;
+    target = TOUR[step].does.filter(([at]) => stepT >= at).at(-1)?.[1] || target;
+    if (target.getBoundingClientRect().top > innerHeight - 10) target = TOUR[step].does.at(-1)[1];     // on a phone, Copy is far below
+  }
+  stops.push({ el: steps[0], get to() { return target; }, state: "working", tour: true });
 
   // Each part of the article: the arrow points at its name in the contents, or at its heading where there are none
   const toc = $(".toc"), links = $$(".toc a");
@@ -321,7 +346,7 @@
     const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) choose(-1);
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
-    draw(dt); setPhase(drawing && s.to?.id === "play" ? "working" : s.state); flyTo(s.to, now);
+    draw(dt); teach(dt); setPhase(drawing && s.to?.id === "play" ? "working" : s.state); flyTo(s.to, now);
     drawCloud(now, dt, voice); flight(now); drawHome(now, voice);
     // Nothing to draw while the film plays: it has its own orb, and the battery is yours
     running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
