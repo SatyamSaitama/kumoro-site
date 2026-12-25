@@ -111,7 +111,7 @@
     if (el.id === "play" && !resting) { const f = el.parentElement.getBoundingClientRect(); return { x: f.left + f.width * tip.x / 100, y: f.top + f.height * tip.y / 100 }; }
     const r = el.getBoundingClientRect();
     if (el.dataset.at) { const [x, y] = el.dataset.at.split(" ").map(Number), b = el.id === "play" ? el.firstElementChild.getBoundingClientRect() : r; return { x: Math.min(b.left + b.width * x, innerWidth - 32), y: b.top + b.height * y }; }
-    return { x: Math.min(r.right + 8, innerWidth - 32), y: r.top + r.height * 0.62 };     // just after the words of a request
+    return { x: Math.min(r.right + 8, innerWidth - 32), y: r.top + r.height * (el.closest(".things") ? 0.15 : 0.62) };     // just after the words of a request, clear of what's under it
   }
   function flyTo(el, now) {
     if (el === stop && (away || !el)) return;
