@@ -4,7 +4,13 @@ set -euo pipefail
 stop() { echo "$1" >&2; exit 1 }
 [[ "$(uname -m)" == arm64 ]] || stop "Kumoro needs an Apple silicon Mac."
 (( $(sw_vers -productVersion | cut -d. -f1) >= 14 )) || stop "Kumoro needs macOS 14 or later."
-xcode-select -p >/dev/null 2>&1 || stop "Kumoro needs Apple's free Command Line Tools to build (about 2 GB, not the full Xcode). Run  xcode-select --install  , wait for it to finish, then run this again."
+ready() { xcode-select -p && xcrun --find swift && xcrun --show-sdk-path } >/dev/null 2>&1
+if ! xcode-select -p >/dev/null 2>&1; then
+  echo "First, Kumoro needs Apple's free tools (about 2 GB). Click Install in the window that just opened."
+  echo "Keep this window open. It carries on by itself when they're ready. (Closed the other one? Press Control C and paste the line again.)"
+  xcode-select --install >/dev/null 2>&1 || true
+  until ready; do sleep 5; done
+fi
 
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 echo "Downloading Kumoro…"

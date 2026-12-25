@@ -77,7 +77,9 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: var(--space-xl) var(--gutter); }
 .hero h1 { font-size: clamp(2.75rem, 5.4vw, 4.5rem); }
 .hero__line { margin-top: var(--space-sm); font-size: clamp(1.375rem, 2.4vw, 1.875rem); letter-spacing: -0.02em; line-height: 1.3; }
-.get { display: flex; align-items: center; gap: var(--space-xs); max-width: 100%; margin-top: var(--space-lg); padding: 0 0.5rem 0 1.25rem; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); }
+.start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); max-width: 100%; margin-top: var(--space-lg); }
+.start .btn { min-height: 48px; }
+.get { display: flex; align-items: center; gap: var(--space-xs); max-width: 100%; padding: 0 0.5rem 0 1.25rem; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); }
 .get code { min-width: 0; overflow-x: auto; color: var(--color-ink-2); font: 400 0.875rem/1.5 var(--font-code); white-space: nowrap; scrollbar-width: none; }
 .get button { flex: none; min-height: 46px; padding: 0 var(--space-sm); color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; }
 .get button:hover { text-decoration: underline; text-underline-offset: 0.25em; }
@@ -184,6 +186,12 @@ th { width: 38%; padding-right: var(--space-lg); font-weight: 600; }
 .steps h3::before { counter-increment: step; content: counter(step) ". "; }
 .steps p { margin-top: var(--space-xs); color: var(--color-on-night-2); }
 .steps code { font: 400 0.92em/1 var(--font-code); white-space: nowrap; }
+.how { display: block; width: 100%; height: auto; margin-bottom: var(--space-md); border-radius: var(--radius-frame); }
+.w-desk { fill: oklch(0.36 0.1 262); } .w-win { fill: oklch(0.17 0.015 262); } .w-top { fill: oklch(0.28 0.015 262); } .w-panel { fill: oklch(0.96 0.008 262); } .w-glass { fill: none; stroke: oklch(0.5 0.02 262); stroke-width: 2; stroke-linecap: round; } .w-big { font-size: 16px; fill: oklch(0.22 0.03 262); } .w-caret { stroke: oklch(0.62 0.19 256); stroke-width: 2; }
+.w-rule { stroke: oklch(0.87 0.012 262); } .w-pick { fill: oklch(0.58 0.19 256); } .w-icon { fill: oklch(0.2 0.015 262); } .w-prompt { fill: none; stroke: oklch(0.97 0.005 262); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .w-name { font-size: 13px; font-weight: 600; fill: oklch(0.99 0.005 262); } .w-code { font: 400 11.5px/1 var(--font-code); fill: oklch(0.92 0.01 262); }
+.w-key { fill: oklch(0.96 0.008 262); } .w-keytext { font-size: 12px; font-weight: 600; text-anchor: middle; fill: oklch(0.22 0.03 262); } .w-ask { fill: oklch(0.97 0.006 262); } .w-asktext { font-size: 11px; text-anchor: middle; fill: oklch(0.32 0.02 262); } .w-asktext--b { font-size: 12.5px; font-weight: 700; } .w-asktext--y { font-weight: 650; fill: oklch(0.99 0.005 262); } .w-no { fill: oklch(0.88 0.01 262); } .w-yes { fill: oklch(0.55 0.19 256); }
+.ask { border-bottom: 1px solid var(--color-rule); } .ask summary { padding: var(--space-md) 0; cursor: pointer; font-weight: 500; } .ask p { max-width: 44rem; padding-bottom: var(--space-md); color: var(--color-on-night-2); }
+.code + .ask { margin-top: var(--space-lg); }
 .code { position: relative; margin-top: var(--space-xl); border-radius: var(--radius-frame); background: var(--color-night-2); }
 .code code { font: inherit; }
 .code pre { overflow-x: auto; padding: var(--space-xl) 0 var(--space-xl) var(--space-lg); margin-right: 8.5rem; font: 400 clamp(0.875rem, 1.35vw, 1.0625rem)/1.8 var(--font-code); }
@@ -266,7 +274,7 @@ kbd { padding: 0.08em 0.4em; border-radius: 0.3em; background: var(--color-night
   .stage__orb, .card { top: 14rem; }
   .card { width: calc(var(--w) * 0.74); }
   .card__ask { bottom: -0.875rem; height: 2rem; padding: 0 0.75rem; font-size: 0.75rem; }
-  .get { padding-left: 1rem; } .get code { font-size: 0.8125rem; }
+  .get { display: none; }
   .film__play span { min-height: 48px; padding: 0 var(--space-lg); font-size: var(--text-md); }
   .text { font-size: 1.125rem; } .lead { font-size: 1.25rem; }
   th, td { display: block; width: auto; padding-right: 0; } td { padding-top: 0; border-top: 0; } th { padding-bottom: var(--space-xs); }
