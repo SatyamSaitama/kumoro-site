@@ -17,6 +17,7 @@
   --color-shadow: oklch(0.3 0.08 266 / 0.22);
   --color-pill: oklch(0.18 0.05 266 / 0.86);
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-hand: "Chalkboard SE", "Bradley Hand", "Comic Sans MS", cursive;
   --font-code: "SF Mono", Menlo, monospace;
   --space-xs: 0.5rem; --space-sm: 0.75rem; --space-md: 1rem; --space-lg: 1.5rem; --space-xl: 2.5rem; --space-2xl: 4rem; --space-3xl: 7rem; --space-4xl: 11rem;
   --text-sm: 0.9375rem; --text-md: 1.0625rem; --text-lg: 1.3125rem;
@@ -79,7 +80,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .stage { position: relative; width: 100%; max-width: 78rem; height: 35.5rem; margin-top: var(--space-lg); }
 .stage__orb { position: absolute; left: 50%; top: 16.75rem; width: 1px; height: 1px; }
 .card { position: absolute; z-index: 4; left: 50%; top: 16.75rem; width: 15rem; aspect-ratio: 16 / 9; margin: -4.22rem 0 0 -7.5rem; border-radius: 0.75rem; overflow: clip; background: var(--color-night); box-shadow: 0 0 0 1px var(--color-shadow), 0 1.25rem 3rem -0.5rem var(--color-shadow); transform: translate(var(--x), var(--y)) rotate(var(--r)); }
-.card video { width: 100%; height: 100%; object-fit: cover; }
+.card video, .card .gfx { width: 100%; height: 100%; object-fit: cover; }
 .card b { position: absolute; left: 34%; top: 42%; width: 1px; height: 1px; } .card b + b { left: 74%; top: 68%; }
 .js .card { transition: transform 0.8s var(--ease-out), opacity 0.3s; }
 .js .card:not(.out) { opacity: 0; transform: translate(0, 0) scale(0.06); }
@@ -103,10 +104,6 @@ html:not(.js) .stage__pause { display: none; }
 .js .film__play[hidden] { display: none; }
 .film__play span { display: inline-flex; align-items: center; min-height: 64px; padding: 0 var(--space-xl); border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-ink); font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.015em; box-shadow: 0 0.75rem 2rem var(--color-shadow); }
 .film__play:focus-visible { outline-offset: -6px; outline-color: var(--color-on-night); }
-.film__cuts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs) var(--space-lg); margin-top: var(--space-md); }
-.film__cuts button { min-height: 44px; color: var(--color-ink-2); }
-.film__cuts button:hover { color: var(--color-ink); }
-.film__cuts [aria-pressed="true"] { color: var(--color-ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.45em; }
 
 /* Things it can do. Stacked by default; with room and motion allowed, a list that holds still while the arrow works down it. */
 .things { max-width: calc(var(--wide) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-4xl) var(--gutter) var(--space-3xl); }
@@ -115,7 +112,7 @@ html:not(.js) .stage__pause { display: none; }
 .things li { margin-top: var(--space-2xl); }
 .things h3 { font-size: 1.5rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.022em; }
 .things h3 button { text-align: left; min-height: 44px; }
-.things video { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-frame); background: var(--color-night); box-shadow: 0 1.5rem 3.5rem -1rem var(--color-shadow); }
+.things .pic { width: 100%; overflow: clip; aspect-ratio: 16 / 9; border-radius: var(--radius-frame); background: var(--color-night); box-shadow: 0 1.5rem 3.5rem -1rem var(--color-shadow); }
 .things figure { margin-top: var(--space-sm); }
 .things figcaption { max-width: 40em; margin-top: var(--space-md); color: var(--color-ink-2); }
 .things__pause { min-height: 44px; margin-top: var(--space-md); color: var(--color-ink-2); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.3em; }
@@ -192,6 +189,37 @@ kbd { padding: 0.08em 0.4em; border-radius: 0.3em; background: var(--color-night
 @media (min-width: 62rem) {
   .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xl); }
 }
+
+/* The moving pictures. Their resting state is the finished picture; .go plays them from the start. */
+.gfx { display: block; width: 100%; height: 100%; font-family: var(--font-body); --g-ink: oklch(0.27 0.04 266); --g-chalk: oklch(0.93 0.02 120); }
+.g-paper { fill: oklch(0.99 0.003 262); } .g-head { fill: oklch(0.93 0.02 262); } .g-night { fill: var(--color-night); } .g-board { fill: oklch(0.3 0.035 165); } .g-blue { fill: oklch(0.33 0.115 262); }
+.g-grid { stroke: oklch(0.89 0.012 262); stroke-width: 0.7; } .g-axis { stroke: var(--g-ink); stroke-width: 1; }
+.g-cell, .g-menu { font-size: 9px; fill: var(--g-ink); } .g-bold { font-weight: 650; } .g-menu { font-size: 10px; }
+.g-card { fill: oklch(1 0 0); fill: oklch(0.995 0.002 262); stroke: oklch(0.85 0.02 262); }
+.g-bar { fill: var(--color-focus); transform-box: fill-box; transform-origin: bottom; } .g-bar1 { fill: oklch(0.66 0.13 235); } .g-bar2 { fill: oklch(0.72 0.12 190); } .g-bar3 { fill: oklch(0.76 0.13 85); } .g-bar4 { fill: oklch(0.7 0.13 40); }
+.g-word { font: 500 12px/1 var(--font-code); fill: var(--color-on-night); } .g-caret { fill: oklch(0.8 0.13 220); }
+.g-line, .g-chalk { fill: none; stroke: oklch(0.55 0.04 262); stroke-width: 1.4; stroke-dasharray: 1; } .g-chalk { stroke: var(--g-chalk); stroke-width: 1; opacity: 0.75; }
+.g-box { stroke-width: 1.2; } .g-box--a { fill: oklch(0.88 0.07 245); stroke: oklch(0.55 0.13 250); } .g-box--b { fill: oklch(0.91 0.08 155); stroke: oklch(0.55 0.11 155); } .g-box--c { fill: oklch(0.93 0.09 92); stroke: oklch(0.63 0.11 85); }
+.g-tag { font-size: 10px; font-weight: 600; text-anchor: middle; fill: var(--g-ink); }
+.g-node { fill: oklch(0.3 0.035 165); stroke-width: 2; stroke-dasharray: 1; } .g-node--0 { stroke: oklch(0.8 0.1 235); } .g-node--1 { stroke: oklch(0.8 0.1 320); } .g-node--2 { stroke: oklch(0.85 0.12 145); }
+.g-hand { font: 400 12px/1 var(--font-hand); text-anchor: middle; fill: oklch(0.88 0.12 145); } .g-hand--big { font-size: 14px; fill: var(--g-chalk); } .g-hand--dim { font-size: 10px; fill: oklch(0.83 0.09 85); } .g-guess { fill: none; stroke: oklch(0.85 0.12 145); stroke-width: 1.5; }
+.g-ring { fill: none; stroke: oklch(0.66 0.17 295); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; }
+.g-tip { fill: var(--color-night); } .g-tiptext { font-size: 10px; font-weight: 600; text-anchor: middle; fill: var(--color-on-night); }
+.g-rule { stroke: oklch(0.42 0.11 262); stroke-width: 0.5; } .g-wall { fill: oklch(0.42 0.09 262 / 0.5); stroke: oklch(0.86 0.05 240); stroke-width: 3; stroke-linejoin: round; } .g-wall--thin { fill: none; stroke-width: 2; }
+.g-air { fill: oklch(0.85 0.1 220); } .g-wheel { fill: oklch(0.5 0.07 250); stroke: oklch(0.8 0.05 240); stroke-width: 2; } .g-arm { stroke: oklch(0.78 0.14 65); stroke-width: 9; stroke-linecap: round; } .g-pin { fill: oklch(0.95 0.02 240); }
+.g-bone { stroke: oklch(0.7 0.14 300); stroke-width: 7; stroke-linecap: round; } .g-head2 { fill: oklch(0.84 0.11 82); } .g-groove { stroke: oklch(0.6 0.1 75); stroke-width: 1.2; }
+.g-lead { stroke: oklch(0.9 0.03 240); stroke-width: 0.8; } .g-note { font-size: 11px; font-weight: 600; fill: oklch(0.97 0.01 240); }
+.go .g-cell:not(.g-still), .go .g-hand--dim { animation: g-show 0.01s linear var(--d) backwards; }
+.go .g-word { animation: g-type 0.12s linear var(--d) backwards; }
+.go .g-pop { animation: g-pop 0.35s var(--ease-out) var(--d) backwards; transform-box: fill-box; transform-origin: center; }
+.go .g-bar { animation: g-grow 0.5s var(--ease-out) var(--d) backwards; }
+.go .g-line, .go .g-chalk, .go .g-ring, .go .g-node { animation: g-draw 0.45s ease-out var(--d) backwards; }
+.go .g-piston { animation: g-piston 1.5s linear infinite; } .go .g-rod { animation: g-rod 1.5s linear infinite; } .go .g-crank { animation: g-crank 1.5s linear infinite; } .go .g-air { animation: g-puff 0.75s ease-in-out var(--d) infinite alternate; }
+.hush .gfx * { animation-play-state: paused !important; }
+@keyframes g-show { from { opacity: 0; } } @keyframes g-type { from { opacity: 0.28; } } @keyframes g-pop { from { opacity: 0; transform: scale(0.8); } } @keyframes g-grow { from { transform: scaleY(0); } } @keyframes g-draw { from { stroke-dashoffset: 1; opacity: 0; } } @keyframes g-puff { to { transform: translateY(-6px); } }
+@keyframes g-piston{0.00%{transform:translateY(0.00px)}4.17%{transform:translateY(0.68px)}8.33%{transform:translateY(2.63px)}12.50%{transform:translateY(5.63px)}16.67%{transform:translateY(9.37px)}20.83%{transform:translateY(13.46px)}25.00%{transform:translateY(17.51px)}29.17%{transform:translateY(21.22px)}33.33%{transform:translateY(24.37px)}37.50%{transform:translateY(26.85px)}41.67%{transform:translateY(28.61px)}45.83%{transform:translateY(29.65px)}50.00%{transform:translateY(30.00px)}54.17%{transform:translateY(29.65px)}58.33%{transform:translateY(28.61px)}62.50%{transform:translateY(26.85px)}66.67%{transform:translateY(24.37px)}70.83%{transform:translateY(21.22px)}75.00%{transform:translateY(17.51px)}79.17%{transform:translateY(13.46px)}83.33%{transform:translateY(9.37px)}87.50%{transform:translateY(5.63px)}91.67%{transform:translateY(2.63px)}95.83%{transform:translateY(0.68px)}100.00%{transform:translateY(0.00px)}}
+@keyframes g-rod{0.00%{transform:translate(0.00px,0.00px) rotate(-0.00deg)}4.17%{transform:translate(3.88px,0.51px) rotate(-4.84deg)}8.33%{transform:translate(7.50px,2.01px) rotate(-9.38deg)}12.50%{transform:translate(10.61px,4.39px) rotate(-13.33deg)}16.67%{transform:translate(12.99px,7.50px) rotate(-16.40deg)}20.83%{transform:translate(14.49px,11.12px) rotate(-18.36deg)}25.00%{transform:translate(15.00px,15.00px) rotate(-19.03deg)}29.17%{transform:translate(14.49px,18.88px) rotate(-18.36deg)}33.33%{transform:translate(12.99px,22.50px) rotate(-16.40deg)}37.50%{transform:translate(10.61px,25.61px) rotate(-13.33deg)}41.67%{transform:translate(7.50px,27.99px) rotate(-9.38deg)}45.83%{transform:translate(3.88px,29.49px) rotate(-4.84deg)}50.00%{transform:translate(0.00px,30.00px) rotate(-0.00deg)}54.17%{transform:translate(-3.88px,29.49px) rotate(4.84deg)}58.33%{transform:translate(-7.50px,27.99px) rotate(9.38deg)}62.50%{transform:translate(-10.61px,25.61px) rotate(13.33deg)}66.67%{transform:translate(-12.99px,22.50px) rotate(16.40deg)}70.83%{transform:translate(-14.49px,18.88px) rotate(18.36deg)}75.00%{transform:translate(-15.00px,15.00px) rotate(19.03deg)}79.17%{transform:translate(-14.49px,11.12px) rotate(18.36deg)}83.33%{transform:translate(-12.99px,7.50px) rotate(16.40deg)}87.50%{transform:translate(-10.61px,4.39px) rotate(13.33deg)}91.67%{transform:translate(-7.50px,2.01px) rotate(9.38deg)}95.83%{transform:translate(-3.88px,0.51px) rotate(4.84deg)}100.00%{transform:translate(-0.00px,0.00px) rotate(0.00deg)}}
+@keyframes g-crank{to{transform:rotate(360deg)}}
 @media (max-width: 40rem) {
   .bar__quiet { display: none; }
   .kumo__status { display: none; }

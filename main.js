@@ -112,10 +112,19 @@
     ring.style.opacity = p < 1 ? 0.8 * (1 - p) : 0; if (p < 1) ring.style.transform = `translate(${at.x - 22}px,${at.y - 22}px) scale(${0.25 + 0.95 * (1 - (1 - p) ** 3)})`;
   }
 
+  // A drawn picture, driven like a video: play() runs it from the start, pause() holds it
+  const player = (box) => $("video", box) || (() => {
+    const el = $(".gfx", box).parentElement; let on = false;
+    return { el, readyState: 4, duration: 0, ended: false, get paused() { return !on; }, preload: "", controls: false,
+      set currentTime(v) { el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); },
+      play() { on = true; el.classList.remove("hush"); if (!el.classList.contains("go")) el.classList.add("go"); return Promise.resolve(); },
+      pause() { on = false; el.classList.add("hush"); } };
+  })();
+
   // ── Things it can do
   const track = $(".things__track"), things = $$(".things li"), pause = $("#pause"); let shown = -1, paused = false;
   track.style.setProperty("--n", things.length);
-  const videos = things.map((li) => $("video", li)), seen = new Set();
+  const videos = things.map((li) => player($("figure", li))), seen = new Set(), of = new Map(videos.map((v) => [v.el || v, v]));
   const run = (v, on) => { if (on && !paused && !still.matches) v.play().catch(() => {}); else v.pause(); };
   function show(i) {
     if (i === shown) return; shown = i;
@@ -131,10 +140,11 @@
     videos[i].currentTime = 0; run(videos[i], true);
   }));
   const watch = new IntersectionObserver((es) => es.forEach((e) => {
-    seen[e.isIntersecting ? "add" : "delete"](e.target);
-    run(e.target, e.isIntersecting && (!pinned.matches || things[shown]?.contains(e.target)));
+    const v = of.get(e.target); seen[e.isIntersecting ? "add" : "delete"](v);
+    if (e.isIntersecting && v.el && !pinned.matches) v.currentTime = 0;
+    run(v, e.isIntersecting && (!pinned.matches || videos[shown] === v));
   }), { threshold: 0.35 });
-  videos.forEach((v) => { watch.observe(v); });
+  of.forEach((v, el) => watch.observe(el));
   pause.addEventListener("click", () => {
     paused = !paused; pause.textContent = paused ? "Play the clips" : "Pause the clips";
     videos.forEach((v, k) => run(v, seen.has(v) && (!pinned.matches || k === shown)));
@@ -170,10 +180,10 @@
   // ── The opening: ask, its window comes to the front and plays, the arrow works on it, then it floats aside for the next.
   const stage = $("#stage"), typed = $("#typed"), hold = $("#still"), EACH = 3.6;
   const ASKS = [["portrait", "Draw a portrait of me"], ["netflix", "Draw a system architecture for Netflix"], ["neural", "Teach me how a neural network works"],
-    ["compressor", "Teach me how a compressor works in 3D"], ["sales", "Chart my total sales"], ["typing", "Take a typing test"]];
-  const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map((c) => $("video", c)); let clockAt = 0, frozen = false;
+    ["compressor", "Teach me how a compressor works in 3D"], ["sales", "Make a sales sheet and chart it"], ["typing", "Take a typing test"]];
+  const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player); let clockAt = 0, frozen = false;
   // Only the last seconds, so every drawing is finished by the time it floats aside
-  const fromEnd = (v) => { if (v.readyState) v.currentTime = Math.max(0, v.duration - 3.7); else v.addEventListener("loadedmetadata", () => fromEnd(v), { once: true }); };
+  const fromEnd = (v) => { if (v.el) v.currentTime = 0; else if (v.readyState) v.currentTime = Math.max(0, v.duration - 3.7); else v.addEventListener("loadedmetadata", () => fromEnd(v), { once: true }); };
   shows[0].preload = "auto";
   function opening(dt) {
     if (!frozen) clockAt = (clockAt + dt) % (EACH * ASKS.length + 3.6);
@@ -194,16 +204,11 @@
   hold.addEventListener("click", () => { frozen = !frozen; hold.textContent = frozen ? "Play" : "Pause"; });
 
   // ── The film
-  const film = $("#player"), play = $("#play"), cuts = $$("[data-film]");
+  const film = $("#player"), play = $("#play");
   film.controls = false;
   play.addEventListener("click", () => { play.hidden = true; film.controls = true; film.play().catch(() => {}); film.focus(); });
   ["play", "pause", "ended"].forEach((e) => film.addEventListener(e, () => document.documentElement.classList.toggle("film-on", !film.paused && !film.ended)));
   film.addEventListener("pause", () => start());
-  cuts.forEach((b) => b.addEventListener("click", () => {
-    if (b.getAttribute("aria-pressed") === "true") return;
-    const on = !film.paused; cuts.forEach((c) => c.setAttribute("aria-pressed", c === b));
-    film.src = `media/${b.dataset.film}.mp4`; film.firstElementChild.src = `media/${b.dataset.film}.vtt`; if (on) film.play().catch(() => {});
-  }));
 
   const copy = $("#copy"); let copyAgain;
   copy.addEventListener("click", async () => {
