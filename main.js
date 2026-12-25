@@ -355,7 +355,7 @@
   $$("[data-copy]").forEach((button) => {
     let again; const text = $("#" + button.dataset.copy);
     button.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(text.textContent.trim()); button.textContent = "Copied"; }
+      try { await navigator.clipboard.writeText(text.textContent.trim()); button.textContent = "Copied"; window.goatcounter?.count?.({ path: "copied-install-line", title: "Copied the install line", event: true }); }
       catch { getSelection().selectAllChildren(text); button.textContent = "Press ⌘C"; }
       $("#said").textContent = button.textContent === "Copied" ? "Install command copied" : "Command selected. Press Command C to copy";
       clearTimeout(again); again = setTimeout(() => { button.textContent = "Copy"; $("#said").textContent = ""; }, 2000);
