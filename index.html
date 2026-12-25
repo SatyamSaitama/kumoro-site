@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumoro: a second cursor for your Mac</title>
+<meta name="description" content="Kumoro is an open source assistant for your Mac. Say what you need, and it does it while you watch, or shows you how.">
+<!-- Test version: remove the next line at launch so search engines list the site. -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://kumoro.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kumoro.app/">
+<meta property="og:title" content="Kumoro: a second cursor for your Mac">
+<meta property="og:description" content="Say what you need. Kumoro does it while you watch, or shows you how.">
+<meta property="og:image" content="https://kumoro.app/media/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e6eefc">
+<link rel="icon" href="media/icon.webp">
+<link rel="apple-touch-icon" href="media/icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<!-- Kumoro itself: the orb, its status, and the arrow that leaves it. Drawn by main.js. -->
+<div class="kumo" aria-hidden="true">
+  <div class="kumo__orb"><canvas id="cloud"></canvas><canvas id="arrow"></canvas></div>
+  <span class="kumo__status" id="status">Listening</span>
+</div>
+<div class="fly" aria-hidden="true"><i id="ring"></i><canvas id="pointer"></canvas></div>
+
+<header class="top">
+  <a class="top__name" href="#start">Kumoro</a>
+  <a class="top__link" href="https://github.com/SatyamSaitama/kumoro">GitHub</a>
+</header>
+
+<main id="start">
+  <section class="hero">
+    <h1>A second cursor for your Mac.</h1>
+    <p>Say what you need. Kumoro does it while you watch, and your own mouse stays put.</p>
+    <a class="btn" href="#film" id="watch" data-stop data-state="ready" data-at="0.86 0.7">Watch the film</a>
+  </section>
+
+  <section class="film" id="film" aria-label="The film">
+    <div class="film__frame">
+      <video id="player" controls playsinline preload="none" poster="media/portrait.webp" src="media/film.mp4" width="1920" height="1080"></video>
+      <button class="film__play" id="play" type="button" data-stop data-state="ready" data-at="0.6 0.62"><span>Play the film</span></button>
+    </div>
+    <div class="film__cuts" role="group" aria-label="Choose a cut">
+      <button type="button" aria-pressed="true" data-film="film">The film, 4 minutes</button>
+      <button type="button" aria-pressed="false" data-film="film-slower">Closer to real speed, 4:41</button>
+    </div>
+  </section>
+
+  <section class="things" id="things" aria-labelledby="things-title">
+    <h2 id="things-title">Say it the way you’d say it to a friend.</h2>
+    <!-- One <li> is one thing Kumoro can do. To add another (a game, say), copy an <li>, put its clip and still in media/, and
+         change the words. The list, the scrolling and the arrow pick it up by themselves. data-state is what the orb shows:
+         working, thinking or pointing. -->
+    <div class="things__track">
+      <div class="things__pin"><ol>
+        <li data-state="pointing">
+          <h3><button type="button"><span>“Teach me how a neural network works.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/neural.webp" src="media/neural.mp4" width="1440" height="810" aria-label="A chalkboard lesson on neural networks"></video>
+          <figcaption>A spoken lesson, drawn on a chalkboard. Interrupt with a question whenever you like.</figcaption></figure>
+        </li>
+        <li data-state="working">
+          <h3><button type="button"><span>“Draw a system architecture for Netflix.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/netflix.webp" src="media/netflix.mp4" width="1440" height="810" aria-label="Kumoro drawing a system diagram in Excalidraw"></video>
+          <figcaption>Made in Excalidraw, in your own browser. Sped up 9×.</figcaption></figure>
+        </li>
+        <li data-state="pointing">
+          <h3><button type="button"><span>“Teach me how a compressor works in 3D.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/compressor.webp" src="media/compressor.mp4" width="1440" height="810" aria-label="A labelled 3D model of a piston air compressor"></video>
+          <figcaption>A moving model with its parts named, and you can turn it yourself.</figcaption></figure>
+        </li>
+        <li data-state="working">
+          <h3><button type="button"><span>“Draw a portrait of me.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/portrait.webp" src="media/portrait.mp4" width="1440" height="810" aria-label="A pen portrait appearing on a sheet of paper"></video>
+          <figcaption>It looks through your camera and draws while you keep talking. Sped up 6×.</figcaption></figure>
+        </li>
+        <li data-state="working">
+          <h3><button type="button"><span>“Open Monkeytype and take a typing test.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/typing.webp" src="media/typing.mp4" width="1440" height="810" aria-label="Kumoro taking a typing test, ending on 400 words per minute"></video>
+          <figcaption>400 words per minute at 100% accuracy. Monkeytype marked the result invalid.</figcaption></figure>
+        </li>
+        <li data-state="working">
+          <h3><button type="button"><span>“Create mock sales data for 20 rows.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/sales.webp" src="media/sales.mp4" width="1440" height="810" aria-label="Kumoro filling an Excel sheet and adding a bar chart"></video>
+          <figcaption>Typed into Excel, then charted when asked. Sped up 11×, the chart 5×.</figcaption></figure>
+        </li>
+        <li data-state="pointing">
+          <h3><button type="button"><span>“Tell me how to create a pivot table.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/pivot.webp" src="media/pivot.mp4" width="1440" height="810" aria-label="Kumoro pointing out each step of making a pivot table"></video>
+          <figcaption>You do the clicking. It points at the next step and waits for you.</figcaption></figure>
+        </li>
+        <li data-state="thinking">
+          <h3><button type="button"><span>“Draw the architecture as I explain it.”</span></button></h3>
+          <figure><video muted loop playsinline preload="none" poster="media/explain.webp" src="media/explain.mp4" width="1440" height="810" aria-label="A blueprint of how Kumoro works, drawn as it is described"></video>
+          <figcaption>Talk it through and the diagram grows. This one is Kumoro itself. Pauses trimmed, sped up 3×.</figcaption></figure>
+        </li>
+      </ol>
+      <button class="things__pause" id="pause" type="button" aria-pressed="false">Pause the clips</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ask">
+    <div>
+      <h2>It stops when it matters.</h2>
+      <p>Money, passwords and account changes always wait for you. Here it wanted to open a site nobody had mentioned, so it asked. Press Esc and it stops altogether.</p>
+    </div>
+    <img src="media/ask.webp" width="876" height="332" loading="lazy" data-stop data-state="needs" data-at="0.93 1.05" alt="Kumoro asking: Open monkeytype.com? That site wasn’t in your request. With two buttons, Cancel and Approve once.">
+  </section>
+
+  <section class="yours" id="get">
+    <h2>Your computer.<br>Your assistant.</h2>
+    <div class="yours__facts">
+      <p>Kumoro is open source. Read it, change it, build on it.</p>
+      <p>Bring your own AI: Claude, OpenAI, or a model that runs on your Mac and keeps your screen there.</p>
+      <p>You need an Apple silicon Mac, macOS 14 and Apple’s free Command Line Tools (about 2 GB, not the full Xcode). One command builds it and opens it:</p>
+    </div>
+    <div class="code">
+      <pre id="code" tabindex="0" aria-label="Install command"><code>curl -fsSL https://raw.githubusercontent.com/SatyamSaitama/kumoro/main/install.sh | zsh</code></pre>
+      <button type="button" id="copy" data-stop data-state="working" data-at="0.8 0.8">Copy</button>
+    </div>
+    <p class="yours__last"><span data-stop="home" data-state="listening">Then press <kbd>⌥ Space</kbd> and start talking.</span></p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Kumoro, for macOS</span>
+  <a href="https://github.com/SatyamSaitama/kumoro">Source on GitHub</a>
+</footer>
+
+<script src="main.js" onerror="document.documentElement.classList.remove('js')"></script>
+</body>
+</html>

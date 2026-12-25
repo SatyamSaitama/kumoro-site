@@ -1,0 +1,181 @@
+// Kumoro's orb and arrow, drawn as the app draws them (Sources/Kumoro/Agent/UI/KumoroOrb.swift and KumoroOverlay.swift),
+// and the page's stops: every [data-stop] is a place the arrow flies to when it scrolls into view.
+(() => {
+  const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const pinned = matchMedia("(min-width: 62rem) and (min-height: 38rem) and (prefers-reduced-motion: no-preference)");
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), { sin, cos, PI } = Math;
+
+  // ── Canvas helpers
+  const ratio = Math.min(3, devicePixelRatio || 1);
+  const canvas = (id, size) => {
+    const c = $(id); c.width = c.height = size * ratio; c.style.width = c.style.height = size + "px";
+    const g = c.getContext("2d");
+    return { c, size, clear() { g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size); g.translate(size / 2, size / 2); return g; } };
+  };
+  const SIZE = 58, cloud = canvas("#cloud", 100), arrow = canvas("#arrow", 84), flyer = canvas("#pointer", 72);
+  const rgba = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
+
+  // ── The orb. c1, c2, c3, core, highlight, halo for each phase
+  const LOOK = {
+    ready: [[92, 245, 252], [15, 135, 255], [41, 82, 222], [8, 71, 227], [70, 226, 255], [56, 210, 255]],
+    thinking: [[132, 178, 255], [52, 94, 242], [28, 42, 176], [22, 34, 152], [156, 198, 255], [84, 128, 255]],
+    working: [[96, 220, 255], [0, 102, 255], [0, 48, 198], [4, 52, 206], [138, 230, 255], [34, 148, 255]],
+    pointing: [[156, 245, 255], [48, 178, 245], [26, 118, 212], [16, 102, 202], [184, 248, 255], [88, 210, 255]],
+    needs: [[255, 226, 140], [255, 170, 40], [232, 112, 20], [214, 96, 12], [255, 238, 180], [255, 186, 72]],
+  };
+  LOOK.listening = LOOK.ready;
+  const VOICE = [[182, 252, 255], [28, 168, 255], [20, 56, 238], [4, 38, 212], [204, 248, 255], [96, 228, 255]];
+  const RATE = { ready: 0.55, listening: 1, thinking: 1.85, working: 1.65, pointing: 0.95, needs: 0.95 };
+  const NAMES = { ready: "Ready", listening: "Listening", thinking: "Thinking", working: "Working", pointing: "Showing", needs: "Needs you" };
+  const mix = (a, b, t) => a.map((c, i) => c.map((x, k) => x + (b[i][k] - x) * t));
+  let phase = "listening", look = LOOK.listening, phaseT = 0.65;
+
+  const setPhase = (p) => { if (p !== phase) { phase = p; $("#status").textContent = NAMES[p]; } };
+
+  function radial(g, x, y, r, stops) {
+    const f = g.createRadialGradient(x, y, 0, x, y, r); stops.forEach(([at, c]) => f.addColorStop(at, c));
+    g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 2 * PI); g.fill();
+  }
+  function drawCloud(now, dt, voice) {
+    look = mix(look, LOOK[phase], 1 - Math.exp(-dt * 9)); phaseT += dt * RATE[phase];
+    const [c1, c2, c3, core, hl, halo] = mix(look, VOICE, phase === "needs" ? 0 : voice), t = phaseT, s = SIZE, g = cloud.clear();
+    const breathe = 1 + sin(t * 2) * 0.025 + voice * 0.19; g.scale(breathe, breathe);
+    radial(g, 0, 0, s * (0.72 + voice * 0.1), [[0, rgba(halo, 0.36 + voice * 0.24)], [0.6, rgba(c2, 0.15)], [1, rgba(c2, 0)]]);
+    for (let i = 0; i < 4; i++) {
+      const gust = sin(now * 5.6 + i * 1.57) * voice, a = i * PI / 2 + t * 0.5 + sin(now * 3.4 + i * 1.4) * voice * 0.26;
+      const w = s * (0.68 + gust * 0.055), h = s * (0.85 + sin(a + t) * 0.1 + Math.abs(gust) * 0.12);
+      g.save(); g.translate(cos(a) * s * (0.15 + voice * 0.065), sin(a) * s * (0.13 + voice * 0.065)); g.rotate(a + 0.4 * sin(t));
+      const f = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); f.addColorStop(0, rgba(c1)); f.addColorStop(0.5, rgba(c2)); f.addColorStop(1, rgba(c3));
+      g.globalAlpha = 0.56 + voice * 0.1; g.fillStyle = f; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, Math.min(w, h) / 2); g.fill(); g.restore();
+    }
+    radial(g, s * 0.11 * sin(t), s * 0.13, s * (0.46 + voice * 0.12), [[0, rgba(core, 0.96)], [0.55, rgba(c2, 0.62)], [1, rgba(c2, 0)]]);
+    const soft = (x, y, rx, ry, turn, c, a) => { g.save(); g.translate(x, y); g.rotate(turn); g.scale(1, ry / rx); radial(g, 0, 0, rx, [[0, rgba(c, a)], [0.55, rgba(c, a * 0.7)], [1, rgba(c, 0)]]); g.restore(); };
+    soft(s * 0.17 * cos(t), -s * 0.19, s * 0.36, s * 0.29, 0, hl, 0.88);
+    soft(-s * 0.19, -s * 0.26, s * 0.24, s * 0.12, -0.56, [255, 255, 255], 0.8);
+  }
+
+  // ── The arrow. Local +x is its tip; `contrast` is how far it has left the cloud
+  function drawArrow(g, s, contrast) {
+    const p = new Path2D(), k = s * 0.16, tip = [s * 0.95, 0], up = [-s * 0.72, -s * 0.74], notch = [-s * 0.36, 0], low = [-s * 0.72, s * 0.74];
+    p.moveTo((tip[0] + low[0]) / 2, (tip[1] + low[1]) / 2);
+    p.arcTo(...tip, ...up, k * 0.8); p.arcTo(...up, ...notch, k); p.arcTo(...notch, ...low, k * 1.4); p.arcTo(...low, ...tip, k); p.closePath();
+    const f = g.createLinearGradient(s * 0.9, 0, -s * 0.7, 0); f.addColorStop(0, "rgb(10,22,64)"); f.addColorStop(1, "rgb(26,52,138)");
+    g.fillStyle = f; g.fill(p);
+    g.strokeStyle = `rgba(255,255,255,${0.22 + 0.72 * contrast})`; g.lineWidth = Math.max(0.6, s * 0.045) + 0.85 * contrast; g.stroke(p);
+  }
+  function drawHome(now, voice) {
+    const g = arrow.clear(); if (away) return;
+    let x = sin(now * 1.9) * 0.028, y = cos(now * 1.4) * 0.012, turn = sin(now * 1.2) * 0.055, k = 1;
+    if (phase === "listening") { x = -0.042 - voice * 0.022; y = sin(now * 2.6) * 0.01; turn = -0.14 - voice * 0.06; k = 1 + voice * 0.085; }
+    g.translate(0, SIZE * 0.045); g.rotate(135 * PI / 180); g.translate(x * SIZE, y * SIZE); g.rotate(turn); g.scale(k, k); drawArrow(g, SIZE * 0.265, 0);
+  }
+
+  // ── The flight: leaves the cloud, turns, sweeps along an arc, slips a hair past the spot and settles
+  const HOME = SIZE * 0.265, OUT = 19;
+  let away = false, stop = null, from = null, began = 0, length = 0.6, out0 = 0, at = { x: 0, y: 0 }, out = 0, landed = false, ringAt = -9;
+  const orb = $(".kumo__orb"), ring = $("#ring");
+  const homePoint = () => { const r = orb.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  function pointOf(el) {
+    if (!el) return homePoint();
+    const r = el.getBoundingClientRect();
+    if (el.dataset.at) { const [x, y] = el.dataset.at.split(" ").map(Number), b = el.id === "play" ? el.firstElementChild.getBoundingClientRect() : r; return { x: b.left + b.width * x, y: b.top + b.height * y }; }
+    return { x: Math.min(r.right + 8, innerWidth - 32), y: r.top + r.height * 0.62 };     // just after the words of a request
+  }
+  function flyTo(el, now) {
+    if (el === stop && (away || !el)) return;
+    if (!away) { if (!el) return; at = homePoint(); out = 0; away = true; }
+    stop = el; from = { ...at }; out0 = out; began = now; landed = false;
+    const to = pointOf(el); length = 0.5 + Math.min(0.55, Math.hypot(to.x - at.x, to.y - at.y) / 1700);
+  }
+  function flight(now) {
+    if (!away) return;
+    const to = pointOf(stop), u = clamp((now - began) / length), v = u ** 1.35 - 1;
+    const t = stop ? 1 + 1.7 * v ** 3 + 0.7 * v * v : u * u * (3 - 2 * u), dx = to.x - from.x, dy = to.y - from.y;
+    const bend = 4 * t * (1 - t) * Math.min(0.2, 120 / Math.max(1, Math.hypot(dx, dy)));
+    at = { x: from.x + dx * t - dy * bend, y: from.y + dy * t + dx * bend }; out = stop ? out0 + (1 - out0) * u : out0 * (1 - u);
+    if (u === 1 && !landed) { landed = true; if (!stop) { away = false; flyer.clear(); return; } ringAt = now; onLand(stop); }
+    const w = clamp((out - 0.18) / 0.62), turned = w * w * (3 - 2 * w), scale = HOME + (OUT - HOME) * turned, float = landed ? 1 : 0;
+    const lean = stop ? clamp(dx / 420, -1, 1) * 20 * sin(PI * u) * turned : 0, deg = 135 + 100 * turned + lean, a = deg * PI / 180, r = scale * 0.92 * turned;
+    const x = at.x + float * 2.2 * sin(now * 1.7) - cos(a) * r, y = at.y + float * 2.8 * sin(now * 2.3) - sin(a) * r;
+    const g = flyer.clear(); g.rotate(a); drawArrow(g, scale, turned);
+    flyer.c.style.transform = `translate(${x - 36}px,${y - 36}px)`;
+    const p = (now - ringAt) / 0.5;
+    ring.style.opacity = p < 1 ? 0.8 * (1 - p) : 0; if (p < 1) ring.style.transform = `translate(${at.x - 22}px,${at.y - 22}px) scale(${0.25 + 0.95 * (1 - (1 - p) ** 3)})`;
+  }
+
+  // ── Things it can do
+  const track = $(".things__track"), things = $$(".things li"), pause = $("#pause"); let shown = -1, paused = false;
+  track.style.setProperty("--n", things.length);
+  const videos = things.map((li) => $("video", li)), seen = new Set();
+  const run = (v, on) => { if (on && !paused && !still.matches) v.play().catch(() => {}); else v.pause(); };
+  function show(i) {
+    if (i === shown) return; shown = i;
+    things.forEach((li, k) => { li.classList.toggle("on", k === i); $("button", li).toggleAttribute("aria-current", k === i); });
+    if (videos[i + 1]) videos[i + 1].preload = "auto";
+    if (pinned.matches) videos.forEach((v, k) => { if (k === i) v.currentTime = 0; run(v, k === i && seen.has(v)); });
+  }
+  const room = () => track.offsetHeight - innerHeight;
+  const wanted = () => clamp(Math.floor(-track.getBoundingClientRect().top / room() * things.length), 0, things.length - 1);
+  things.forEach((li, i) => $("button", li).addEventListener("click", () => {
+    if (pinned.matches) scrollTo({ top: scrollY + track.getBoundingClientRect().top + room() * (i + 0.5) / things.length });
+    else li.scrollIntoView({ block: "center" });
+  }));
+  const watch = new IntersectionObserver((es) => es.forEach((e) => {
+    seen[e.isIntersecting ? "add" : "delete"](e.target);
+    run(e.target, e.isIntersecting && (!pinned.matches || things[shown]?.contains(e.target)));
+  }), { threshold: 0.35 });
+  videos.forEach((v) => { watch.observe(v); v.controls = still.matches; });
+  pause.addEventListener("click", () => {
+    paused = !paused; pause.setAttribute("aria-pressed", paused); pause.textContent = paused ? "Play the clips" : "Pause the clips";
+    videos.forEach((v, k) => run(v, seen.has(v) && (!pinned.matches || k === shown)));
+  });
+  const onLand = (el) => { const i = things.findIndex((li) => li.contains(el)); if (i >= 0) show(i); };
+  pinned.addEventListener("change", () => { shown = -1; show(pinned.matches ? wanted() : 0); });
+  show(0);
+
+  // ── Which stop the page has reached: the last one that has come well into view
+  const stops = $$("[data-stop]").map((el) => ({ el, to: el.dataset.stop === "home" ? null : el, state: el.dataset.state }));
+  stops.push(...things.map((li) => ({ el: $("h3", li), to: $("button span", li), state: li.dataset.state, thing: true })));
+  stops.sort((a, b) => a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1);
+  function reached() {
+    let best = stops[0]; const line = innerHeight * 0.85, atEnd = scrollY + innerHeight > document.documentElement.scrollHeight - 40;
+    if (atEnd) return stops.at(-1);
+    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to ? pointOf(s.to).y : s.el.getBoundingClientRect().top) < line) best = s; }
+    if (pinned.matches) { const r = track.getBoundingClientRect(); if (r.top < innerHeight * 0.45 && r.bottom > innerHeight * 0.8) best = stops.filter((s) => s.thing)[wanted()]; }
+    return best;
+  }
+
+  // ── The film
+  const film = $("#player"), play = $("#play"), cuts = $$("[data-film]");
+  film.controls = false;
+  play.addEventListener("click", () => { play.hidden = true; film.controls = true; film.play(); film.focus(); });
+  ["play", "pause", "ended"].forEach((e) => film.addEventListener(e, () => document.documentElement.classList.toggle("film-on", !film.paused && !film.ended)));
+  cuts.forEach((b) => b.addEventListener("click", () => {
+    if (b.getAttribute("aria-pressed") === "true") return;
+    const on = play.hidden; cuts.forEach((c) => c.setAttribute("aria-pressed", c === b));
+    film.src = `media/${b.dataset.film}.mp4`; if (on) film.play();
+  }));
+
+  const copy = $("#copy");
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("#code").textContent); copy.textContent = "Copied"; }
+    catch { getSelection().selectAllChildren($("#code")); copy.textContent = "Press ⌘C"; }
+    setTimeout(() => copy.textContent = "Copy", 2000);
+  });
+
+  // ── Every frame
+  let last = 0; const t0 = performance.now() / 1000;
+  function frame(ms) {
+    const now = ms / 1000, dt = Math.min(0.05, now - last || 0.016); last = now;
+    const s = reached(), opening = now - t0 < 1.5 && scrollY < 40;
+    // It "hears" someone while it is home: a gentle, uneven voice level
+    const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
+    setPhase(opening ? "listening" : s.state); if (!opening) flyTo(s.to, now);
+    drawCloud(now, dt, voice); flight(now); drawHome(now, voice);
+    if (!still.matches) requestAnimationFrame(frame);
+  }
+  const quiet = () => { away = false; stop = null; setPhase(reached().state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
+  const start = () => { if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); requestAnimationFrame(frame); } };
+  still.addEventListener("change", start); start();
+})();
