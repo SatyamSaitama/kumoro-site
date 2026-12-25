@@ -76,9 +76,16 @@
   let away = false, stop = null, from = null, began = 0, length = 0.6, out0 = 0, at = { x: 0, y: 0 }, out = 0, landed = false, ringAt = -9;
   const orb = $(".kumo__orb"), ring = $("#ring");
   // Large in the opening, it shrinks steadily all the way up into the bar, with a soft glide so a wheel's steps don't show
-  const kumo = $(".kumo"), nest = $("#nest"), TOP = 36; let size = 1, risen = 0, seat = null;
+  const kumo = $(".kumo"), nest = $("#nest"), TOP = 36; let size = 1, risen = 0, seat = null, fit = 1;
+  // The opening is made to fit under the words, whatever the height of the window
+  function measure() {
+    const stage = $("#stage"), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    fit = innerWidth > 640 ? clamp((innerHeight - stage.getBoundingClientRect().top - scrollY - 8) / (35 * rem), 0.7, 1) : 1;
+    stage.style.setProperty("--fit", fit.toFixed(3));
+  }
+  addEventListener("resize", measure); measure();
   function place(dt = 0) {
-    const top = nest.getBoundingClientRect().top, first = top + scrollY, wide = innerWidth > 640 ? 3.9 : 2.2;
+    const top = nest.getBoundingClientRect().top, first = top + scrollY, wide = innerWidth > 640 ? 3.8 * fit : 2.2;
     risen = clamp((first - top) / (first - TOP));
     const goal = { y: Math.max(TOP, top), k: 0.74 + (wide - 0.74) * (1 - risen) ** 1.25 }, near = dt ? 1 - Math.exp(-dt * 16) : 1;
     seat = seat ? { y: seat.y + (goal.y - seat.y) * near, k: seat.k + (goal.k - seat.k) * near } : goal;
@@ -187,7 +194,7 @@
   const ASKS = [["studio", 4.4], ["sheet", 3.6], ["sketch", 4], ["mail", 3.8], ["photo", 4.4]], GATHER = 1.5;   // then they all go back into the orb, and out again
   const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player), total = ASKS.reduce((n, a) => n + a[1], 0);
   // Placed so that each one is on its way past the side of the orb when its turn comes
-  const PLACE = [2.98, 0.47, 1.72, 5.49, 4.24], win = cards.map(() => ({ out: 0, big: 0 }));
+  const PLACE = [2.98, 5.49, 1.72, 4.24, 0.47], win = cards.map(() => ({ out: 0, big: 0 }));
   let clockAt = -INTRO, turned = 0, frozen = false, active = -1;
   // Left early, a drawing is shown finished
   const finish = (v) => { if (!v.el && v.readyState && !v.ended) v.currentTime = v.duration - 0.05; };
@@ -249,7 +256,7 @@
     if (risen < 0.6 && !frozen) rocket(dt, ASKS[active]?.[0] === "studio" && since > 1 ? 1 : 0);
     if (!frozen) { turned += dt * TURN; since += dt; }
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), phone = innerWidth <= 640, tablet = innerWidth <= 1024, ease = 1 - Math.exp(-dt * 4);
-    const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.2 : 10.4) * rem, small = phone ? 0.48 : 0.7;
+    const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.2 : 10.2) * rem * fit, whole = Math.sqrt(fit), small = phone ? 0.48 : 0.68;
     look3.x += (look3.tx - look3.x) * ease; look3.y += (look3.ty - look3.y) * ease;
     stage.classList.toggle("gone", risen > 0.5);
     cards.forEach((c, k) => {
@@ -259,9 +266,9 @@
       w.big += ((on && w.out > 0.5 ? 1 : 0) - w.big) * (1 - Math.exp(-dt * 8));
       const near = (sin(a) + 1) / 2, b = w.big, deep = near + (1 - near) * b, flat = 1 - b;      // 0 far, 1 near
       let x = cos(a) * rx * (0.88 + 0.16 * near), y = sin(a) * ry;
-      const bx = phone ? x * 0.3 : x * 0.96, by = phone ? 10.2 * rem : Math.max(-7.6 * rem, y * 1.08);
+      const bx = phone ? x * 0.3 : x * 0.96, by = phone ? 10.2 * rem : Math.max(-6 * rem * fit, y * 1.08);
       x = (x + (bx - x) * b + look3.x * -46 * (0.3 + deep)) * w.out; y = (y + (by - y) * b + look3.y * -26 * (0.3 + deep)) * w.out;
-      const k1 = (small * (0.8 + 0.34 * near) + (1 - small * (0.8 + 0.34 * near)) * b) * (0.05 + 0.95 * w.out);
+      const k1 = (small * (0.8 + 0.2 * near) + (1 - small * (0.8 + 0.2 * near)) * b) * (0.05 + 0.95 * w.out) * whole;
       const ry3 = -26 * cos(a) * (0.32 + 0.68 * flat) + look3.x * 10, rx3 = 12 * sin(a) * flat - look3.y * 8;
       c.style.opacity = clamp(w.out * 3); c.style.zIndex = b > 0.3 ? 8 : near > 0.42 ? 6 : 4;
       c.style.filter = deep > 0.97 ? "" : `brightness(${(0.7 + 0.3 * deep).toFixed(2)})`;
