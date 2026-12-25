@@ -56,19 +56,21 @@
   }
 
   // ── The arrow. Local +x is its tip; `contrast` is how far it has left the cloud
-  function drawArrow(g, s, contrast) {
+  function drawArrow(g, s, contrast, shadow) {
     const p = new Path2D(), k = s * 0.16, tip = [s * 0.95, 0], up = [-s * 0.72, -s * 0.74], notch = [-s * 0.36, 0], low = [-s * 0.72, s * 0.74];
     p.moveTo((tip[0] + low[0]) / 2, (tip[1] + low[1]) / 2);
     p.arcTo(...tip, ...up, k * 0.8); p.arcTo(...up, ...notch, k); p.arcTo(...notch, ...low, k * 1.4); p.arcTo(...low, ...tip, k); p.closePath();
+    if (shadow) { g.lineJoin = "round"; g.strokeStyle = `rgba(2,10,52,${shadow * 0.02})`; for (let i = 1; i < 16; i++) { g.lineWidth = s * 0.036 * i; g.stroke(p); } g.fillStyle = `rgba(2,10,52,${shadow * 0.46})`; g.fill(p); return; }
     const f = g.createLinearGradient(s * 0.9, 0, -s * 0.7, 0); f.addColorStop(0, "rgb(10,22,64)"); f.addColorStop(1, "rgb(26,52,138)");
     g.fillStyle = f; g.fill(p);
     g.strokeStyle = `rgba(255,255,255,${0.22 + 0.72 * contrast})`; g.lineWidth = Math.max(0.6, s * 0.045) + 1.25 * contrast; g.stroke(p);
   }
   function drawHome(now, voice) {
-    const g = arrow.clear(); if (away) { if (risen > 0.9) return; g.globalAlpha = 0.28 * (1 - risen); }
+    const g = arrow.clear();
     let x = sin(now * 1.9) * 0.028, y = cos(now * 1.4) * 0.012, turn = sin(now * 1.2) * 0.055, k = 1;
     if (phase === "listening") { x = -0.042 - voice * 0.022; y = sin(now * 2.6) * 0.01; turn = -0.14 - voice * 0.06; k = 1 + voice * 0.085; }
-    g.translate(0, SIZE * 0.045); g.rotate(135 * PI / 180); g.translate(x * SIZE, y * SIZE); g.rotate(turn); g.scale(k, k); drawArrow(g, SIZE * 0.265, 0);
+    g.translate(0, SIZE * 0.045); g.rotate(135 * PI / 180); g.translate(x * SIZE, y * SIZE); g.rotate(turn); g.scale(k, k);
+    drawArrow(g, SIZE * 0.265, 0, away ? Math.max(0.01, clamp(out * 2)) : 0);   // out working, it leaves its shadow behind
   }
 
   // ── The flight: leaves the cloud, turns, sweeps along an arc, slips a hair past the spot and settles
@@ -94,8 +96,19 @@
     document.documentElement.classList.toggle("docked", risen > 0.985);
   }
   const homePoint = () => { const r = orb.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
-  function pointOf(el) {
+  // While the portrait draws itself, the arrow is the pen: where new ink appears, ten times a second, in % of the picture.
+  // Once it's drawn, the arrow goes to the button.
+  const PEN = [[42,51],[42,51],[42,51],[56,38],[39,42],[39,42],[39,42],[39,42],[40,18],[46,19],[53,22],[48,25],[45,22],[43,20],[52,19],[44,32],[52,32],[52,32],[45,35],[45,35],[52,35],[52,34],[51,35],[47,38],[50,44],[50,44],[49,44],[50,38],[50,38],[49,47],[50,49],[50,51],[50,51],[50,53],[50,53],[41,53],[48,56],[48,56],[48,62],[40,61],[41,62],[56,59],[42,75],[45,75],[48,72],[55,71],[56,68],[28,81],[70,73],[70,91],[70,91],[48,85],[61,86],[61,87],[61,92],[61,92],[61,92],[61,95],[61,95],[20,79],[26,74],[19,92],[17,92],[17,92],[23,78],[23,78],[74,69],[81,63],[80,85],[78,88],[77,93],[74,72],[74,72]], tip = { x: 96, y: 12 }; let drawing = false;
+  function draw(dt) {
+    const c = $("#cover"), f = c.parentElement.getBoundingClientRect(), b = $("#play span").getBoundingClientRect(), i = c.currentTime * 10;
+    drawing = !c.paused && i > 2 && i < PEN.length - 1;
+    let to = [96, 12]; if (drawing) { const p = PEN[Math.floor(i)], q = PEN[Math.floor(i) + 1], t = i % 1; to = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }
+    else if (b.width) to = [(b.left + b.width * 0.95 - f.left) / f.width * 100, (b.top + b.height * 0.85 - f.top) / f.height * 100];
+    const k = 1 - Math.exp(-dt * (drawing ? 14 : 6)); tip.x += (to[0] - tip.x) * k; tip.y += (to[1] - tip.y) * k;
+  }
+  function pointOf(el, resting) {
     if (!el) return homePoint();
+    if (el.id === "play" && !resting) { const f = el.parentElement.getBoundingClientRect(); return { x: f.left + f.width * tip.x / 100, y: f.top + f.height * tip.y / 100 }; }
     const r = el.getBoundingClientRect();
     if (el.dataset.at) { const [x, y] = el.dataset.at.split(" ").map(Number), b = el.id === "play" ? el.firstElementChild.getBoundingClientRect() : r; return { x: Math.min(b.left + b.width * x, innerWidth - 32), y: b.top + b.height * y }; }
     return { x: Math.min(r.right + 8, innerWidth - 32), y: r.top + r.height * 0.62 };     // just after the words of a request
@@ -171,7 +184,7 @@
   function reached() {
     let best = stops[0]; const line = innerHeight * 0.85, atEnd = scrollY + innerHeight > document.documentElement.scrollHeight - 40;
     if (atEnd) return stops.at(-1);
-    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to && !s.link ? pointOf(s.to).y : s.el.getBoundingClientRect().top) < (s.link ? innerHeight * 0.35 : line)) best = s; }
+    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to && !s.link ? pointOf(s.to, true).y : s.el.getBoundingClientRect().top) < (s.link ? innerHeight * 0.35 : line)) best = s; }
     if (pinned.matches) { const r = track.getBoundingClientRect(); if (r.top < innerHeight * 0.45 && r.bottom > innerHeight * 0.8) best = stops.filter((s) => s.thing)[wanted()]; }
     return best;
   }
@@ -308,7 +321,7 @@
     const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) choose(-1);
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
-    setPhase(s.state); flyTo(s.to, now);
+    draw(dt); setPhase(drawing && s.to?.id === "play" ? "working" : s.state); flyTo(s.to, now);
     drawCloud(now, dt, voice); flight(now); drawHome(now, voice);
     // Nothing to draw while the film plays: it has its own orb, and the battery is yours
     running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);

@@ -120,11 +120,12 @@ html:not(.js) .stage__pause { display: none; }
 .film__play { display: none; position: absolute; z-index: 1; inset: 0; width: 100%; }
 .js .film__play { display: block; }
 .js .film__play[hidden] { display: none; }
-/* On camera, in the empty corner of the page; the question under it is the play button */
+/* On camera, in the empty corner of the page, with what was asked under it */
 .film__frame .film__me { position: absolute; left: 3.5%; top: 8%; width: 29%; aspect-ratio: 10 / 7; object-fit: cover; border-radius: 1rem; box-shadow: 0 0 0 3px var(--color-on-night), 0 1rem 2.5rem var(--color-shadow); }
-.film__play span { position: absolute; z-index: 1; left: 5%; top: 40%; display: inline-flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0 1.25rem 0 0.5rem; border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-deep); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; text-align: left; white-space: nowrap; box-shadow: 0 0.75rem 2rem var(--color-shadow); transition: scale 0.18s var(--ease-out); }
+.film__play span { position: absolute; z-index: 1; right: 3%; top: 5%; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0 1.125rem 0 0.375rem; border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-deep); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; white-space: nowrap; box-shadow: 0 0.75rem 2rem var(--color-shadow); transition: scale 0.18s var(--ease-out); }
 .film__play:hover span { scale: 1.04; }
-.film__play svg { flex: none; width: 40px; height: 40px; } .film__play circle { fill: oklch(0.55 0.2 258); } .film__play path { fill: var(--color-on-night); }
+.film__ask { position: absolute; z-index: 1; left: 18%; top: 47%; translate: -50% 0; padding: 0.5rem 0.875rem; border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-deep); font-size: 0.8125rem; font-style: normal; font-weight: 550; line-height: 1.2; white-space: nowrap; box-shadow: 0 0.5rem 1.25rem var(--color-shadow); }
+.film__play svg { flex: none; width: 34px; height: 34px; } .film__play circle { fill: oklch(0.55 0.2 258); } .film__play path { fill: var(--color-on-night); }
 .film__play:focus-visible { outline-offset: -6px; outline-color: var(--color-on-night); }
 
 /* Things it can do. Stacked by default; with room and motion allowed, a list that holds still while the arrow works down it. */
@@ -154,7 +155,7 @@ html:not(.js) .things__pause { display: none; }
   .js .things__pause { margin-top: 0; }
 }
 
-@media (min-width: 40.01rem) and (max-width: 64rem) { .film__play span { left: 4.5%; min-height: 46px; gap: 0.5rem; padding: 0 0.875rem 0 0.375rem; font-size: 0.875rem; } .film__play svg { width: 34px; height: 34px; } .card { width: calc(var(--w) * 0.82); } }
+@media (min-width: 40.01rem) and (max-width: 64rem) { .card { width: calc(var(--w) * 0.82); } }
 
 /* Reading: one column, with the contents beside it */
 .text { max-width: 42rem; margin: 0 auto; font-size: 1.1875rem; line-height: 1.62; }
@@ -280,8 +281,9 @@ kbd { padding: 0.08em 0.4em; border-radius: 0.3em; background: var(--color-night
   .card__ask { bottom: -0.875rem; height: 2rem; padding: 0 0.75rem; font-size: 0.75rem; }
   .get { display: none; }
     .film__frame .film__me { width: 34%; top: 7%; border-radius: 0.625rem; box-shadow: 0 0 0 2px var(--color-on-night); }
-  .film__play span { left: 3.5%; top: 52%; gap: 0.375rem; min-height: 44px; padding: 0 0.75rem 0 0.375rem; border-radius: 0.875rem; font-size: 0.75rem; white-space: normal; width: 8.25rem; }
+  .film__play span { min-height: 32px; gap: 0.375rem; padding: 0 0.75rem 0 0.25rem; font-size: 0.75rem; }
   .film__play svg { width: 24px; height: 24px; }
+  .film__ask { left: 20.5%; top: 52%; width: 34%; padding: 0.375rem 0.25rem; border-radius: 0.625rem; font-size: 0.6875rem; white-space: normal; }
   .text { font-size: 1.125rem; } .lead { font-size: 1.25rem; }
   th, td { display: block; width: auto; padding-right: 0; } td { padding-top: 0; border-top: 0; } th { padding-bottom: var(--space-xs); }
   .code pre { margin-right: 0; padding-top: 5rem; font-size: var(--text-sm); }
