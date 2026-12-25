@@ -29,7 +29,7 @@
   const RATE = { ready: 0.55, listening: 1, thinking: 1.85, working: 1.65, pointing: 0.95, needs: 0.95 };
   const NAMES = { ready: "Ready", listening: "Listening", thinking: "Thinking", working: "Working", pointing: "Showing", needs: "Needs you" };
   const mix = (a, b, t) => a.map((c, i) => c.map((x, k) => x + (b[i][k] - x) * t));
-  let phase = "listening", look = LOOK.listening, phaseT = 0.65;
+  let phase = "ready", look = LOOK.ready, phaseT = 0.65;
 
   const setPhase = (p) => { if (p !== phase) { phase = p; $("#status").textContent = NAMES[p]; } };
 
@@ -79,7 +79,7 @@
   function pointOf(el) {
     if (!el) return homePoint();
     const r = el.getBoundingClientRect();
-    if (el.dataset.at) { const [x, y] = el.dataset.at.split(" ").map(Number), b = el.id === "play" ? el.firstElementChild.getBoundingClientRect() : r; return { x: b.left + b.width * x, y: b.top + b.height * y }; }
+    if (el.dataset.at) { const [x, y] = el.dataset.at.split(" ").map(Number), b = el.id === "play" ? el.firstElementChild.getBoundingClientRect() : r; return { x: Math.min(b.left + b.width * x, innerWidth - 32), y: b.top + b.height * y }; }
     return { x: Math.min(r.right + 8, innerWidth - 32), y: r.top + r.height * 0.62 };     // just after the words of a request
   }
   function flyTo(el, now) {
@@ -94,7 +94,7 @@
     const t = stop ? 1 + 1.7 * v ** 3 + 0.7 * v * v : u * u * (3 - 2 * u), dx = to.x - from.x, dy = to.y - from.y;
     const bend = 4 * t * (1 - t) * Math.min(0.2, 120 / Math.max(1, Math.hypot(dx, dy)));
     at = { x: from.x + dx * t - dy * bend, y: from.y + dy * t + dx * bend }; out = stop ? out0 + (1 - out0) * u : out0 * (1 - u);
-    if (u === 1 && !landed) { landed = true; if (!stop) { away = false; flyer.clear(); return; } ringAt = now; onLand(stop); }
+    if (u === 1 && !landed) { landed = true; if (!stop) { away = false; flyer.clear(); return; } if (phase !== "needs") ringAt = now; onLand(stop); }
     const w = clamp((out - 0.18) / 0.62), turned = w * w * (3 - 2 * w), scale = HOME + (OUT - HOME) * turned, float = landed ? 1 : 0;
     const lean = stop ? clamp(dx / 420, -1, 1) * 20 * sin(PI * u) * turned : 0, deg = 135 + 100 * turned + lean, a = deg * PI / 180, r = scale * 0.92 * turned;
     const x = at.x + float * 2.2 * sin(now * 1.7) - cos(a) * r, y = at.y + float * 2.8 * sin(now * 2.3) - sin(a) * r;
@@ -118,16 +118,17 @@
   const room = () => track.offsetHeight - innerHeight;
   const wanted = () => clamp(Math.floor(-track.getBoundingClientRect().top / room() * things.length), 0, things.length - 1);
   things.forEach((li, i) => $("button", li).addEventListener("click", () => {
-    if (pinned.matches) scrollTo({ top: scrollY + track.getBoundingClientRect().top + room() * (i + 0.5) / things.length });
-    else li.scrollIntoView({ block: "center" });
+    // Straight there, without flying past the ones between. Choosing the one that's showing plays it again.
+    if (pinned.matches) { scrollTo({ top: scrollY + track.getBoundingClientRect().top + room() * (i + 0.5) / things.length, behavior: "instant" }); show(i); }
+    videos[i].currentTime = 0; run(videos[i], true);
   }));
   const watch = new IntersectionObserver((es) => es.forEach((e) => {
     seen[e.isIntersecting ? "add" : "delete"](e.target);
     run(e.target, e.isIntersecting && (!pinned.matches || things[shown]?.contains(e.target)));
   }), { threshold: 0.35 });
-  videos.forEach((v) => { watch.observe(v); v.controls = still.matches; });
+  videos.forEach((v) => { watch.observe(v); });
   pause.addEventListener("click", () => {
-    paused = !paused; pause.setAttribute("aria-pressed", paused); pause.textContent = paused ? "Play the clips" : "Pause the clips";
+    paused = !paused; pause.textContent = paused ? "Play the clips" : "Pause the clips";
     videos.forEach((v, k) => run(v, seen.has(v) && (!pinned.matches || k === shown)));
   });
   const onLand = (el) => { const i = things.findIndex((li) => li.contains(el)); if (i >= 0) show(i); };
@@ -149,33 +150,36 @@
   // ── The film
   const film = $("#player"), play = $("#play"), cuts = $$("[data-film]");
   film.controls = false;
-  play.addEventListener("click", () => { play.hidden = true; film.controls = true; film.play(); film.focus(); });
+  play.addEventListener("click", () => { play.hidden = true; film.controls = true; film.play().catch(() => {}); film.focus(); });
   ["play", "pause", "ended"].forEach((e) => film.addEventListener(e, () => document.documentElement.classList.toggle("film-on", !film.paused && !film.ended)));
+  film.addEventListener("pause", () => start());
   cuts.forEach((b) => b.addEventListener("click", () => {
     if (b.getAttribute("aria-pressed") === "true") return;
-    const on = play.hidden; cuts.forEach((c) => c.setAttribute("aria-pressed", c === b));
-    film.src = `media/${b.dataset.film}.mp4`; if (on) film.play();
+    const on = !film.paused; cuts.forEach((c) => c.setAttribute("aria-pressed", c === b));
+    film.src = `media/${b.dataset.film}.mp4`; film.firstElementChild.src = `media/${b.dataset.film}.vtt`; if (on) film.play().catch(() => {});
   }));
 
-  const copy = $("#copy");
+  const copy = $("#copy"); let copyAgain;
   copy.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("#code").textContent); copy.textContent = "Copied"; }
     catch { getSelection().selectAllChildren($("#code")); copy.textContent = "Press ⌘C"; }
-    setTimeout(() => copy.textContent = "Copy", 2000);
+    $("#said").textContent = copy.textContent === "Copied" ? "Install command copied" : "Command selected. Press Command C to copy";
+    clearTimeout(copyAgain); copyAgain = setTimeout(() => { copy.textContent = "Copy"; $("#said").textContent = ""; }, 2000);
   });
 
   // ── Every frame
-  let last = 0; const t0 = performance.now() / 1000;
+  let last = 0, running = false; const t0 = performance.now() / 1000;
   function frame(ms) {
     const now = ms / 1000, dt = Math.min(0.05, now - last || 0.016); last = now;
     const s = reached(), opening = now - t0 < 1.5 && scrollY < 40;
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
-    setPhase(opening ? "listening" : s.state); if (!opening) flyTo(s.to, now);
+    setPhase(s.state); if (!opening) flyTo(s.to, now);
     drawCloud(now, dt, voice); flight(now); drawHome(now, voice);
-    if (!still.matches) requestAnimationFrame(frame);
+    // Nothing to draw while the film plays: it has its own orb, and the battery is yours
+    running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
   }
   const quiet = () => { away = false; stop = null; setPhase(reached().state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
-  const start = () => { if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); requestAnimationFrame(frame); } };
+  const start = () => { videos.forEach((v) => v.controls = still.matches); if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); if (!running) { running = true; requestAnimationFrame(frame); } } };
   still.addEventListener("change", start); start();
 })();
