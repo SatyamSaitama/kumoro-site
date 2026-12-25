@@ -282,11 +282,11 @@
 
   // ── The film
   const film = $("#player"), play = $("#play");
-  // Its cover is the portrait drawing itself, until you press play
-  const cover = $("#cover"); cover.defaultPlaybackRate = cover.playbackRate = 1.6;
-  new IntersectionObserver(([e]) => { if (e.isIntersecting && !play.hidden && !still.matches) cover.play().catch(() => {}); else cover.pause(); }, { threshold: 0.3 }).observe($(".film__frame"));
+  // Its cover is the portrait being drawn, and the person asking for it, until you press play
+  const cover = $("#cover"), me = $("#me"); cover.defaultPlaybackRate = cover.playbackRate = 1.6;
+  new IntersectionObserver(([e]) => { const on = e.isIntersecting && !play.hidden && !still.matches; [cover, me].forEach((v) => on ? v.play().catch(() => {}) : v.pause()); }, { threshold: 0.3 }).observe($(".film__frame"));
   film.controls = false;
-  play.addEventListener("click", () => { play.hidden = true; cover.pause(); film.controls = true; film.play().catch(() => {}); film.focus(); });
+  play.addEventListener("click", () => { play.hidden = true; cover.pause(); me.pause(); film.controls = true; film.play().catch(() => {}); film.focus(); });
   ["play", "pause", "ended"].forEach((e) => film.addEventListener(e, () => document.documentElement.classList.toggle("film-on", !film.paused && !film.ended)));
   film.addEventListener("pause", () => start());
 
