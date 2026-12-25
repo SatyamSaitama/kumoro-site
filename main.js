@@ -4,11 +4,14 @@
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const pinned = matchMedia("(min-width: 62rem) and (min-height: 38rem) and (prefers-reduced-motion: no-preference)");
+  // A finger scrolls the page before any script runs. So there the orb and the arrow are part of the page and scroll with it.
+  const touch = matchMedia("(hover: none)").matches, light = touch && innerWidth <= 640;
+  document.documentElement.classList.toggle("touch", touch);
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), { sin, cos, PI } = Math;
 
   // ── Canvas helpers
   const canvas = (id, size, zoom = 1) => {
-    const ratio = Math.min(3, devicePixelRatio || 1) * zoom;
+    const ratio = Math.min(light ? 2 : 3, devicePixelRatio || 1) * (light ? Math.min(zoom, 2.2) : zoom);
     const c = $(id); c.width = c.height = size * ratio; c.style.width = c.style.height = size + "px";
     const g = c.getContext("2d");
     return { c, size, clear() { g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size); g.translate(size / 2, size / 2); return g; } };
@@ -82,17 +85,18 @@
   // The opening is made to fit under the words, whatever the height of the window
   function measure() {
     const stage = $("#stage"), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    fit = innerWidth > 640 ? clamp((innerHeight - stage.getBoundingClientRect().top - scrollY - 8) / (35 * rem), 0.7, 1) : 1;
+    fit = clamp((innerHeight - stage.getBoundingClientRect().top - scrollY - 8) / ((innerWidth > 640 ? 35 : 32) * rem), innerWidth > 640 ? 0.7 : 0.58, 1);
     stage.style.setProperty("--fit", fit.toFixed(3));
   }
-  addEventListener("resize", measure); measure();
+  let wideWas = innerWidth; addEventListener("resize", () => { if (!touch || innerWidth !== wideWas) { wideWas = innerWidth; measure(); } }); measure();
   function place(dt = 0) {
-    const top = nest.getBoundingClientRect().top, first = top + scrollY, wide = innerWidth > 640 ? 3.8 * fit : 2.2;
+    const top = nest.getBoundingClientRect().top, first = top + scrollY, wide = innerWidth > 640 ? 3.8 * fit : 2.2 * Math.sqrt(fit);
     risen = clamp((first - top) / (first - TOP));
     const goal = { y: Math.max(TOP, top), k: 0.74 + (wide - 0.74) * (1 - risen) ** 1.25 }, near = dt ? 1 - Math.exp(-dt * 16) : 1;
     seat = seat ? { y: seat.y + (goal.y - seat.y) * near, k: seat.k + (goal.k - seat.k) * near } : goal;
     size = seat.k;
-    kumo.style.transform = `translate(${document.documentElement.clientWidth / 2}px,${seat.y}px) scale(${size})`;
+    const loose = touch && top > TOP; if (touch) { seat.y = goal.y; kumo.style.position = loose ? "absolute" : "fixed"; }
+    kumo.style.transform = `translate(${document.documentElement.clientWidth / 2}px,${seat.y + (loose ? scrollY : 0)}px) scale(${size})`;
     document.documentElement.classList.toggle("docked", risen > 0.985);
   }
   const homePoint = () => { const r = orb.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
@@ -131,9 +135,10 @@
     const lean = stop ? clamp(dx / 420, -1, 1) * 20 * sin(PI * u) * turned : 0, deg = 135 + 100 * turned + lean, a = deg * PI / 180, r = scale * 0.92 * turned;
     const x = at.x + float * 2.2 * sin(now * 1.7) - cos(a) * r, y = at.y + float * 2.8 * sin(now * 2.3) - sin(a) * r;
     const g = flyer.clear(); g.rotate(a); drawArrow(g, scale, turned);
-    flyer.c.style.transform = `translate(${x - 36}px,${y - 36}px)`;
+    const page = touch ? scrollY : 0;
+    flyer.c.style.transform = `translate(${x - 36}px,${y - 36 + page}px)`;
     const p = (now - ringAt) / 0.5;
-    ring.style.opacity = p < 1 ? 0.8 * (1 - p) : 0; if (p < 1) ring.style.transform = `translate(${at.x - 22}px,${at.y - 22}px) scale(${0.25 + 0.95 * (1 - (1 - p) ** 3)})`;
+    ring.style.opacity = p < 1 ? 0.8 * (1 - p) : 0; if (p < 1) ring.style.transform = `translate(${at.x - 22}px,${at.y - 22 + page}px) scale(${0.25 + 0.95 * (1 - (1 - p) ** 3)})`;
   }
 
   // A drawn picture, driven like a video: play() runs it from the start, pause() holds it
@@ -148,8 +153,8 @@
   // ── Things it can do
   const track = $(".things__track"), things = $$(".things li"); let shown = -1, paused = false;
   track.style.setProperty("--n", things.length);
-  const videos = things.map((li) => player($("figure", li))), seen = new Set(), of = new Map(videos.map((v) => [v.el || v, v]));
-  const run = (v, on) => { if (on && !paused && !still.matches) v.play().catch(() => {}); else v.pause(); };
+  const videos = things.map((li) => player($("figure", li))), seen = new Set(), held = new Set(), of = new Map(videos.map((v) => [v.el || v, v]));
+  const run = (v, on) => { if (on && !paused && !held.has(v) && !still.matches) v.play().catch(() => {}); else v.pause(); };
   function show(i) {
     if (i === shown) return; shown = i;
     things.forEach((li, k) => { li.classList.toggle("on", k === i); $("button", li).toggleAttribute("aria-current", k === i); });
@@ -164,13 +169,15 @@
     videos[i].currentTime = 0; run(videos[i], true);
   }));
   const watch = new IntersectionObserver((es) => es.forEach((e) => {
-    const v = of.get(e.target); seen[e.isIntersecting ? "add" : "delete"](v);
+    const v = of.get(e.target); if (!e.isIntersecting) held.delete(v);
+    seen[e.isIntersecting ? "add" : "delete"](v);
     if (e.isIntersecting && v.el && !pinned.matches) v.currentTime = 0;
     run(v, e.isIntersecting && (!pinned.matches || videos[shown] === v));
   }), { threshold: 0.35 });
   of.forEach((v, el) => watch.observe(el));
-  // A click on a clip holds it, and another lets it go on
-  videos.forEach((v) => v.addEventListener?.("click", () => { paused = !paused; videos.forEach((o, n) => run(o, seen.has(o) && (!pinned.matches || n === shown))); }));
+  const runAll = () => videos.forEach((o, n) => run(o, seen.has(o) && (!pinned.matches || n === shown)));
+  // A click on a clip holds it, and another lets it go on. A finger holds only the clip it taps, until that scrolls away.
+  videos.forEach((v) => v.addEventListener?.("click", () => { if (touch) { if (!held.delete(v) && !v.paused) held.add(v); } else paused = !paused; runAll(); }));
   const onLand = (el) => { const i = things.findIndex((li) => li.contains(el)); if (i >= 0) show(i); };
   pinned.addEventListener("change", () => { shown = -1; show(pinned.matches ? wanted() : 0); });
   show(0);
@@ -255,8 +262,9 @@
   }
   // The rocket: a real solid, turned and shaded here. Its parts: 0 nose, 1 tank, 2 tail, fins and engine.
   const rocket = (() => {
-    const c = $("#rocket"), g = c.getContext("2d"), leads = $$(".d-lead"), N = 22, faces = [];
-    const W = c.width, H = c.height, S = 170, CX = W * 0.49, CY = H * 0.565, TILT = 0.34, NOD = 0.24;
+    const c = $("#rocket"), g = c.getContext("2d"), part = light ? 0.5 : 1, leads = $$(".d-lead"), N = 22, faces = [];
+    const W = c.width, H = c.height; if (light) { c.width = W * part; c.height = H * part; g.scale(part, part); }
+    const S = 170, CX = W * 0.49, CY = H * 0.565, TILT = 0.34, NOD = 0.24;
     const turn = (rows, part, ink) => rows.slice(1).forEach((b, j) => { const a = rows[j]; for (let i = 0; i < N; i++) {
       const p = i / N * 2 * PI, q = (i + 1) / N * 2 * PI, at = ([r, y], t) => [r * cos(t), y, r * sin(t)];
       faces.push({ v: [at(a, p), at(a, q), at(b, q), at(b, p)], part, ink: typeof ink === "function" ? ink(j, i) : ink }); } });
@@ -291,10 +299,10 @@
   const look3 = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener("pointermove", (e) => { look3.tx = e.clientX / innerWidth - 0.5; look3.ty = e.clientY / innerHeight - 0.5; }, { passive: true });
   function orbit(dt) {
-    if (risen < 0.6 && !frozen) rocket(dt, ASKS[active]?.[0] === "studio" && since > 1 ? 1 : 0);
+    if (risen < 0.6 && !frozen && (!light || ASKS[active]?.[0] === "studio")) rocket(dt, ASKS[active]?.[0] === "studio" && since > 1 ? 1 : 0);
     if (!frozen) { turned += dt * TURN; since += dt; }
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), phone = innerWidth <= 640, tablet = innerWidth <= 1024, ease = 1 - Math.exp(-dt * 4);
-    const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.2 : 10.2) * rem * fit, whole = Math.sqrt(fit), small = phone ? 0.48 : 0.68;
+    const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.4 : 10.2) * rem * fit, whole = Math.sqrt(fit), small = phone ? 0.48 : 0.68;
     look3.x += (look3.tx - look3.x) * ease; look3.y += (look3.ty - look3.y) * ease;
     stage.classList.toggle("gone", risen > 0.5);
     cards.forEach((c, k) => {
@@ -304,18 +312,19 @@
       w.big += ((on && w.out > 0.5 ? 1 : 0) - w.big) * (1 - Math.exp(-dt * 8));
       const near = (sin(a) + 1) / 2, b = w.big, deep = near + (1 - near) * b, flat = 1 - b;      // 0 far, 1 near
       let x = cos(a) * rx * (0.88 + 0.16 * near), y = sin(a) * ry;
-      const bx = phone ? x * 0.3 : x * 0.96, by = phone ? 10.2 * rem : Math.max(-6 * rem * fit, y * 1.08);
+      const bx = phone ? x * 0.3 : x * 0.96, by = phone ? 10.2 * rem * fit : Math.max(-6 * rem * fit, y * 1.08);
       x = (x + (bx - x) * b + look3.x * -46 * (0.3 + deep)) * w.out; y = (y + (by - y) * b + look3.y * -26 * (0.3 + deep)) * w.out;
       const k1 = (small * (0.8 + 0.2 * near) + (1 - small * (0.8 + 0.2 * near)) * b) * (0.05 + 0.95 * w.out) * whole;
       const ry3 = -26 * cos(a) * (0.32 + 0.68 * flat) + look3.x * 10, rx3 = 12 * sin(a) * flat - look3.y * 8;
       c.style.opacity = clamp(w.out * 3); c.style.zIndex = b > 0.3 ? 8 : near > 0.42 ? 6 : 4;
-      c.style.filter = deep > 0.97 ? "" : `brightness(${(0.7 + 0.3 * deep).toFixed(2)})`;
+      if (!light) c.style.filter = deep > 0.97 ? "" : `brightness(${(0.7 + 0.3 * deep).toFixed(2)})`;
       c.classList.toggle("at-work", on && b > 0.5);
       c.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px) perspective(780px) rotateY(${ry3.toFixed(2)}deg) rotateX(${rx3.toFixed(2)}deg) rotate(${(4 * cos(a) * sin(a) * 2 * flat).toFixed(2)}deg) scale(${k1.toFixed(3)})`;
+      if (light) return;
       c.style.setProperty("--lx", `${(50 - cos(a) * 75).toFixed(0)}%`); c.style.setProperty("--ly", `${(50 - sin(a) * 85).toFixed(0)}%`); c.style.setProperty("--lit", (0.75 - 0.4 * b).toFixed(2));
     });
   }
-  stage.classList.add("moving");
+  stage.classList.add("moving"); if (light) rocket(0, 0);
   hold.addEventListener("click", () => { frozen = !frozen; hold.textContent = frozen ? "Play" : "Pause"; });
 
   // ── The film
@@ -323,7 +332,12 @@
   const film = { paused: true, box: $("#player") }, play = $("#play");
   // Its cover is the portrait being drawn, and the person asking for it, until you press play
   const cover = $("#cover"), me = $("#me"); cover.defaultPlaybackRate = cover.playbackRate = 1.6;
-  new IntersectionObserver(([e]) => { const on = e.isIntersecting && !play.hidden && !still.matches; [cover, me].forEach((v) => on ? v.play().catch(() => {}) : v.pause()); }, { threshold: 0.3 }).observe($(".film__frame"));
+  let filmSeen = false; const runCover = () => { const on = filmSeen && !play.hidden && !still.matches; [cover, me].forEach((v) => on ? v.play().catch(() => {}) : v.pause()); };
+  new IntersectionObserver(([e]) => { filmSeen = e.isIntersecting; runCover(); }, { threshold: 0.3 }).observe($(".film__frame"));
+  // Phones stop clips when you leave the page, and in Low Power Mode they wait for a touch
+  const again = () => { if (!document.hidden) { runAll(); runCover(); } };
+  document.addEventListener("visibilitychange", again); addEventListener("pageshow", again);
+  addEventListener("touchend", (e) => { if (!videos.includes(e.target)) again(); }, { passive: true });
   const showing = (on) => { film.paused = !on; document.documentElement.classList.toggle("film-on", on); if (!on) start(); };
   play.addEventListener("click", () => {
     play.hidden = true; cover.pause(); me.pause();
@@ -349,15 +363,17 @@
   });
 
   // ── Every frame
-  let last = 0, running = false;
+  let last = 0, running = false, owed = 0;
   function frame(ms) {
-    const now = ms / 1000, dt = Math.min(0.05, now - last || 0.016); last = now;
+    const now = ms / 1000, dt = Math.min(0.25, now - last || 0.016); last = now; owed += dt;
     place(dt); orbit(dt);
     const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) choose(-1);
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
     draw(dt); teach(dt); setPhase(drawing && s.to?.id === "play" ? "working" : s.state); flyTo(s.to, now);
-    drawCloud(now, dt, voice); flight(now); drawHome(now, voice);
+    flight(now);
+    // On a phone the orb is redrawn 30 times a second, and 15 once it's small in the bar. Its glow is too soft for that to show.
+    if (!light || owed > (risen > 0.985 ? 0.06 : 0.03)) { drawCloud(now, owed, voice); drawHome(now, voice); owed = 0; }
     // Nothing to draw while the film plays: it has its own orb, and the battery is yours
     running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
   }

@@ -55,6 +55,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .js .kumo { display: block; position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; transition: opacity 0.3s; }
 .js .fly { display: block; position: fixed; z-index: 21; inset: 0; pointer-events: none; overflow: clip; transition: opacity 0.3s; }
 .film-on .fly { opacity: 0; }
+.touch .fly { position: absolute; inset: 0 0 auto; height: 0; overflow: visible; }
 .kumo__orb { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; }
 .kumo__orb canvas { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 #cloud { filter: blur(1.3px); }
@@ -273,8 +274,9 @@ kbd { padding: 0.08em 0.4em; border-radius: 0.3em; background: var(--color-night
 @media (max-width: 40rem) {
   .bar__github span { display: none; } .bar__github { padding: 0 0.5rem; } .docked .bar__github { visibility: hidden; }
   .kumo__status { display: none; }
-  .stage { height: 33rem; margin-top: 0; }
-  .stage__orb, .card { top: 14rem; }
+  .stage { height: calc(33rem * var(--fit, 1)); margin-top: 0; }
+  .stage__orb, .card { top: calc(14rem * var(--fit, 1)); }
+  .touch .card { box-shadow: 0 0 0 1px var(--color-rule), 0 0.75rem 1.5rem var(--color-shadow); } .touch .card::after { display: none; } .stage__pause { bottom: -2.75rem; }
   .card { width: calc(var(--w) * 0.74); }
   .card__ask { bottom: -0.875rem; height: 2rem; padding: 0 0.75rem; font-size: 0.75rem; }
   .get { display: none; }
