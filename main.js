@@ -184,17 +184,18 @@
   // ── The opening: the windows leave the orb and circle it. One after another, a request is typed, its window grows
   // where it is and does it from the start, and the arrow goes from one to the next.
   const stage = $("#stage"), hold = $("#still"), INTRO = 1.5, TURN = 2 * PI / 46;
-  const ASKS = [["email", 3.7], ["budget", 3.5], ["summary", 3.5], ["remind", 3.1], ["guide", 3.7]], GATHER = 1.5;   // then they all go back into the orb, and out again
+  const ASKS = [["studio", 4.4], ["sheet", 3.6], ["sketch", 4], ["mail", 3.8], ["photo", 4.4]], GATHER = 1.5;   // then they all go back into the orb, and out again
   const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player), total = ASKS.reduce((n, a) => n + a[1], 0);
   // Placed so that each one is on its way past the side of the orb when its turn comes
   const PLACE = [2.98, 0.47, 1.72, 5.49, 4.24], win = cards.map(() => ({ out: 0, big: 0 }));
   let clockAt = -INTRO, turned = 0, frozen = false, active = -1;
   // Left early, a drawing is shown finished
   const finish = (v) => { if (!v.el && v.readyState && !v.ended) v.currentTime = v.duration - 0.05; };
+  let since = 0;
   function choose(i) {
     if (i === active) return;
     if (active >= 0) { shows[active].pause(); finish(shows[active]); }
-    active = i; if (i < 0) return;
+    active = i; since = 0; if (i < 0) return;
     shows[i].currentTime = 0;
   }
   function opening(dt) {
@@ -205,14 +206,48 @@
     choose(i);
     cards.forEach((c, k) => c.classList.toggle("asked", k === i && t < 1.1 && !frozen));
     if (frozen) { if (!shows[i].paused) shows[i].pause(); } else if (shows[i].paused && !shows[i].ended) shows[i].play().catch(() => {});
-    return { to: $$("b", cards[i])[t < 1.35 ? 0 : 1], state: "working" };
+    return { to: $$("b", cards[i])[t < (ASKS[i][0] === "photo" ? 2.1 : 1.5) ? 0 : 1], state: "working" };
   }
+  // The rocket: a real solid, turned and shaded here. Its parts: 0 nose, 1 tank, 2 tail, fins and engine.
+  const rocket = (() => {
+    const c = $("#rocket"), g = c.getContext("2d"), leads = $$(".d-lead"), N = 22, faces = [];
+    const W = c.width, H = c.height, S = 170, CX = W * 0.49, CY = H * 0.565, TILT = 0.34, NOD = 0.24;
+    const turn = (rows, part, ink) => rows.slice(1).forEach((b, j) => { const a = rows[j]; for (let i = 0; i < N; i++) {
+      const p = i / N * 2 * PI, q = (i + 1) / N * 2 * PI, at = ([r, y], t) => [r * cos(t), y, r * sin(t)];
+      faces.push({ v: [at(a, p), at(a, q), at(b, q), at(b, p)], part, ink: typeof ink === "function" ? ink(j, i) : ink }); } });
+    const RED = [238, 92, 60], WHITE = [238, 242, 250], BLUE = [62, 122, 236], GREY = [128, 138, 158], GLASS = [40, 66, 128];
+    turn([[0, -1.52], [0.13, -1.4], [0.235, -1.2], [0.3, -0.98], [0.33, -0.74]], 0, RED);
+    turn([[0.33, -0.74], [0.34, -0.56], [0.345, -0.3], [0.345, 0.12], [0.34, 0.3], [0.33, 0.5]], 1, (j, i) => (j === 3 ? BLUE : j === 1 && (i % 11) < 3 ? GLASS : WHITE));
+    turn([[0.33, 0.5], [0.3, 0.7], [0.24, 0.84]], 2, WHITE); turn([[0.13, 0.84], [0.17, 0.97], [0.23, 1.12]], 2, GREY);
+    for (let k = 0; k < 4; k++) { const t = k * PI / 2 + 0.4, at = (r, y) => [r * cos(t), y, r * sin(t)]; faces.push({ v: [at(0.32, 0.28), at(0.72, 0.86), at(0.72, 1.08), at(0.27, 0.8)], part: 2, ink: RED }); }
+    let angle = 0.6, apart = 0;
+    const shift = [-0.26, 0, 0.27], ct = cos(TILT), st = sin(TILT), cn = cos(NOD), sn = sin(NOD);
+    const put = ([x, y, z], part, ca, sa) => { const x1 = x * ca - z * sa, z1 = x * sa + z * ca, y1 = y + shift[part] * apart, x2 = x1 * ct - y1 * st, y2 = x1 * st + y1 * ct, y3 = y2 * cn - z1 * sn, z3 = y2 * sn + z1 * cn, f = 1 / (1 + z3 * 0.16); return [CX + x2 * S * f, CY + y3 * S * f, z3]; };
+    return (dt, open, near = 1) => {
+      angle += dt * 1.05; apart += (open - apart) * (dt ? 1 - Math.exp(-dt * 4) : 1); const ca = cos(angle), sa = sin(angle);
+      g.clearRect(0, 0, W, H);
+      g.strokeStyle = "rgba(255,255,255,0.13)"; g.lineWidth = 2; g.beginPath();
+      for (let i = -7; i <= 7; i++) { g.moveTo(CX + i * 46, H * 0.64); g.lineTo(CX + i * 190, H * 1.02); } for (let i = 0; i < 6; i++) { const y = H * (0.64 + 0.36 * (i / 5) ** 1.7); g.moveTo(90, y); g.lineTo(W - 20, y); } g.stroke();
+      // the flame, while it is whole
+      const tail = put([0, 1.1, 0], 2, 1, 0), tip = put([0, 1.62 + 0.09 * sin(angle * 23), 0], 2, 1, 0), hot = clamp(1 - apart * 2.4);
+      if (hot > 0) { const f = g.createLinearGradient(tail[0], tail[1], tip[0], tip[1]); f.addColorStop(0, `rgba(255,232,150,${0.95 * hot})`); f.addColorStop(1, "rgba(255,110,40,0)"); g.fillStyle = f; const w = 38, nx = ct, ny = st; g.beginPath(); g.moveTo(tail[0] - nx * w, tail[1] - ny * w); g.quadraticCurveTo(tip[0] - nx * 26, tip[1] - 40, tip[0], tip[1]); g.quadraticCurveTo(tip[0] + nx * 26, tip[1] - 40, tail[0] + nx * w, tail[1] + ny * w); g.fill(); }
+      faces.map((f) => { const p = f.v.map((v) => put(v, f.part, ca, sa)); return { p, ink: f.ink, z: (p[0][2] + p[1][2] + p[2][2] + p[3][2]) / 4 }; }).sort((a, b) => b.z - a.z).forEach(({ p, ink }) => {
+        const [a, b, d] = [p[0], p[2], p[1]], e = p[3], ux = b[0] - a[0], uy = b[1] - a[1], uz = (b[2] - a[2]) * S, vx = e[0] - d[0], vy = e[1] - d[1], vz = (e[2] - d[2]) * S;
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1, s = nz > 0 ? -1 : 1; nx *= s / l; ny *= s / l; nz *= s / l;
+        const lit = 0.36 + 0.72 * Math.max(0, nx * -0.52 + ny * -0.5 + nz * -0.69), shine = Math.max(0, nx * -0.4 + ny * -0.42 + nz * -0.81) ** 18 * 90;
+        g.fillStyle = g.strokeStyle = `rgb(${ink.map((v) => Math.min(255, Math.round(v * lit + shine))).join()})`; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < 4; i++) g.lineTo(p[i][0], p[i][1]); g.closePath(); g.fill(); g.stroke();
+      });
+      [[0.2, -1.1, 0], [0.33, 0, 1], [-0.6, 0.95, 2], [0.2, 1, 2]].forEach(([x, y, part], i) => { const q = put([x, y, 0], part, 1, 0), from = leads[i].getAttribute("d").split("L")[0]; leads[i].setAttribute("d", `${from}L${(q[0] / 3).toFixed(1)} ${(q[1] / 3).toFixed(1)}`); });
+    };
+  })();
   // Every frame: around the orb, out of it at the start, back into it as it rises into the bar
   // The circle lies tilted, like a plate: below the orb is near, above it is far, and what is far passes behind.
   const look3 = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener("pointermove", (e) => { look3.tx = e.clientX / innerWidth - 0.5; look3.ty = e.clientY / innerHeight - 0.5; }, { passive: true });
   function orbit(dt) {
-    if (!frozen) turned += dt * TURN;
+    if (risen < 0.6 && !frozen) rocket(dt, ASKS[active]?.[0] === "studio" && since > 1 ? 1 : 0);
+    if (!frozen) { turned += dt * TURN; since += dt; }
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), phone = innerWidth <= 640, tablet = innerWidth <= 1024, ease = 1 - Math.exp(-dt * 4);
     const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.2 : 10.4) * rem, small = phone ? 0.48 : 0.7;
     look3.x += (look3.tx - look3.x) * ease; look3.y += (look3.ty - look3.y) * ease;
@@ -230,7 +265,8 @@
       const ry3 = -26 * cos(a) * (0.32 + 0.68 * flat) + look3.x * 10, rx3 = 12 * sin(a) * flat - look3.y * 8;
       c.style.opacity = clamp(w.out * 3); c.style.zIndex = b > 0.3 ? 8 : near > 0.42 ? 6 : 4;
       c.style.filter = deep > 0.97 ? "" : `brightness(${(0.7 + 0.3 * deep).toFixed(2)})`;
-      c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) perspective(780px) rotateY(${ry3.toFixed(2)}deg) rotateX(${rx3.toFixed(2)}deg) rotate(${(4 * cos(a) * sin(a) * 2 * flat).toFixed(2)}deg) scale(${k1.toFixed(3)})`;
+      c.classList.toggle("at-work", on && b > 0.5);
+      c.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px) perspective(780px) rotateY(${ry3.toFixed(2)}deg) rotateX(${rx3.toFixed(2)}deg) rotate(${(4 * cos(a) * sin(a) * 2 * flat).toFixed(2)}deg) scale(${k1.toFixed(3)})`;
       c.style.setProperty("--lx", `${(50 - cos(a) * 75).toFixed(0)}%`); c.style.setProperty("--ly", `${(50 - sin(a) * 85).toFixed(0)}%`); c.style.setProperty("--lit", (0.75 - 0.4 * b).toFixed(2));
     });
   }
@@ -270,7 +306,7 @@
     // Nothing to draw while the film plays: it has its own orb, and the battery is yours
     running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
   }
-  const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => c.removeAttribute("style")); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
+  const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => ["transform", "opacity", "zIndex", "filter"].forEach((p) => c.style[p] = "")); rocket(0, 1); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
   const start = () => { videos.forEach((v) => v.controls = still.matches); if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); if (!running) { running = true; requestAnimationFrame(frame); } } };
   still.addEventListener("change", start); start();
 })();
