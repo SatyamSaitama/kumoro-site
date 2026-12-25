@@ -62,23 +62,23 @@
     p.arcTo(...tip, ...up, k * 0.8); p.arcTo(...up, ...notch, k); p.arcTo(...notch, ...low, k * 1.4); p.arcTo(...low, ...tip, k); p.closePath();
     const f = g.createLinearGradient(s * 0.9, 0, -s * 0.7, 0); f.addColorStop(0, "rgb(10,22,64)"); f.addColorStop(1, "rgb(26,52,138)");
     g.fillStyle = f; g.fill(p);
-    g.strokeStyle = `rgba(255,255,255,${0.22 + 0.72 * contrast})`; g.lineWidth = Math.max(0.6, s * 0.045) + 0.85 * contrast; g.stroke(p);
+    g.strokeStyle = `rgba(255,255,255,${0.22 + 0.72 * contrast})`; g.lineWidth = Math.max(0.6, s * 0.045) + 1.25 * contrast; g.stroke(p);
   }
   function drawHome(now, voice) {
-    const g = arrow.clear(); if (away) return;
+    const g = arrow.clear(); if (away) { if (risen > 0.9) return; g.globalAlpha = 0.28 * (1 - risen); }
     let x = sin(now * 1.9) * 0.028, y = cos(now * 1.4) * 0.012, turn = sin(now * 1.2) * 0.055, k = 1;
     if (phase === "listening") { x = -0.042 - voice * 0.022; y = sin(now * 2.6) * 0.01; turn = -0.14 - voice * 0.06; k = 1 + voice * 0.085; }
     g.translate(0, SIZE * 0.045); g.rotate(135 * PI / 180); g.translate(x * SIZE, y * SIZE); g.rotate(turn); g.scale(k, k); drawArrow(g, SIZE * 0.265, 0);
   }
 
   // ── The flight: leaves the cloud, turns, sweeps along an arc, slips a hair past the spot and settles
-  const OUT = 19;
+  let OUT = 19;
   let away = false, stop = null, from = null, began = 0, length = 0.6, out0 = 0, at = { x: 0, y: 0 }, out = 0, landed = false, ringAt = -9;
   const orb = $(".kumo__orb"), ring = $("#ring");
   // Large in the opening, it shrinks steadily all the way up into the bar, with a soft glide so a wheel's steps don't show
   const kumo = $(".kumo"), nest = $("#nest"), TOP = 36; let size = 1, risen = 0, seat = null;
   function place(dt = 0) {
-    const top = nest.getBoundingClientRect().top, first = top + scrollY, wide = innerWidth > 1248 ? 4.7 : innerWidth > 640 ? 3.8 : 2.35;
+    const top = nest.getBoundingClientRect().top, first = top + scrollY, wide = innerWidth > 640 ? 3.9 : 2.2;
     risen = clamp((first - top) / (first - TOP));
     const goal = { y: Math.max(TOP, top), k: 0.74 + (wide - 0.74) * (1 - risen) ** 1.25 }, near = dt ? 1 - Math.exp(-dt * 16) : 1;
     seat = seat ? { y: seat.y + (goal.y - seat.y) * near, k: seat.k + (goal.k - seat.k) * near } : goal;
@@ -101,6 +101,7 @@
   }
   function flight(now) {
     if (!away) return;
+    OUT = 19 + 7 * (1 - risen) * (innerWidth > 640 ? 1 : 0.4);
     const to = pointOf(stop), u = clamp((now - began) / length), v = u ** 1.35 - 1;
     const t = stop ? 1 + 1.7 * v ** 3 + 0.7 * v * v : u * u * (3 - 2 * u), dx = to.x - from.x, dy = to.y - from.y;
     const bend = 4 * t * (1 - t) * Math.min(0.2, 120 / Math.max(1, Math.hypot(dx, dy)));
@@ -180,35 +181,52 @@
     links.forEach((a) => a.toggleAttribute("aria-current", a === now?.link));
   };
 
-  // ── The opening: six windows fly out of the orb and float. Then, one after another: ask, the window comes forward
-  // and does it from the start, the arrow leaves the orb to work on it, and goes home.
-  const stage = $("#stage"), typed = $("#typed"), hold = $("#still"), INTRO = 1.6, ASK = 1.05;
-  const ASKS = [["portrait", "Draw a portrait of me", 5.4], ["netflix", "Draw a system architecture for Netflix", 4.2], ["neural", "Teach me how a neural network works", 4.6],
-    ["compressor", "Teach me how a compressor works in 3D", 4.4], ["sales", "Make a sales sheet and chart it", 4.4], ["typing", "Take a typing test", 4.2]];
-  const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player), total = ASKS.reduce((n, a) => n + a[2], 0);
-  let clockAt = -INTRO, frozen = false;
+  // ── The opening: six windows leave the orb and circle it. One after another, a request is typed, its window grows
+  // where it is and does it from the start, and the arrow goes from one to the next.
+  const stage = $("#stage"), hold = $("#still"), INTRO = 1.5, TURN = 2 * PI / 46;
+  const ASKS = [["portrait", 4.3], ["netflix", 2.9], ["neural", 3.1],
+    ["compressor", 3], ["sales", 3], ["typing", 2.9]];
+  const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player), total = ASKS.reduce((n, a) => n + a[1], 0);
+  // Placed so that each one is on its way past the side of the orb when its turn comes
+  const PLACE = [3.35, 0.2, 2.3, 5.45, 4.4, 1.25], win = cards.map(() => ({ out: 0, big: 0 }));
+  let clockAt = -INTRO, turned = 0, frozen = false, active = -1;
   // The portrait is a real recording: all of it, quickly, so you see every line being drawn
-  shows[0].preload = "auto"; shows[0].defaultPlaybackRate = shows[0].playbackRate = 2.4;
+  shows[0].preload = "auto"; shows[0].defaultPlaybackRate = shows[0].playbackRate = 3;
   // Left early, a drawing is shown finished
   const finish = (v) => { if (!v.el && v.readyState && !v.ended) v.currentTime = v.duration - 0.05; };
+  function choose(i) {
+    if (i === active) return;
+    if (active >= 0) { shows[active].pause(); finish(shows[active]); }
+    active = i; if (i < 0) return;
+    shows[i].currentTime = 0;
+  }
   function opening(dt) {
     if (!frozen) { clockAt += dt; if (clockAt >= total) clockAt -= total; }
     if (clockAt < 0) return { to: null, state: "ready" };
-    let i = 0, t = clockAt; while (t >= ASKS[i][2]) t -= ASKS[i++][2];
-    const text = ASKS[i][1], shown = text.slice(0, Math.ceil(t / 0.9 * text.length)), front = t > ASK && t < ASKS[i][2] - 0.25;
-    if (typed.textContent !== shown) typed.textContent = shown || "\u00a0";
-    stage.classList.toggle("talking", t < 0.9 && !frozen);
-    cards.forEach((c, k) => {
-      const on = front && k === i;
-      if (on !== c.classList.contains("front")) { c.classList.toggle("front", on); if (on) shows[k].currentTime = 0; else finish(shows[k]); }
-      if (on && !frozen) { if (shows[k].paused && !shows[k].ended) shows[k].play().catch(() => {}); } else if (!shows[k].paused && (frozen || !on)) shows[k].pause();
-    });
-    if (!front) return { to: null, state: t < ASK ? "listening" : "ready" };
-    return { to: cards[i].children[t < ASK + 1.5 ? 1 : 2], state: "working" };
+    let i = 0, t = clockAt; while (t >= ASKS[i][1]) t -= ASKS[i++][1];
+    choose(i);
+    cards.forEach((c, k) => c.classList.toggle("asked", k === i && t < 1.1 && !frozen));
+    if (frozen) { if (!shows[i].paused) shows[i].pause(); } else if (shows[i].paused && !shows[i].ended) shows[i].play().catch(() => {});
+    return { to: $$("b", cards[i])[t < 1.35 ? 0 : 1], state: "working" };
   }
-  // The windows leave the orb one by one, and are drawn back into it as it rises
-  const spread = () => { stage.classList.toggle("gone", risen > 0.5); cards.forEach((c, k) => c.classList.toggle("out", clockAt > -INTRO + 0.25 + k * 0.13 && risen < 0.42 + ((k * 5) % 6) * 0.06)); };
-  const rest = () => shows.forEach((v, k) => { if (!v.paused) v.pause(); if (cards[k].classList.contains("front")) finish(v); });
+  // Every frame: around the orb, out of it at the start, back into it as it rises into the bar
+  function orbit(dt) {
+    if (!frozen) turned += dt * TURN;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), phone = innerWidth <= 640, tablet = innerWidth <= 1024;
+    const rx = (phone ? 7.2 : tablet ? 17 : 24) * rem, ry = (phone ? 9.4 : 10.9) * rem, small = phone ? 0.46 : 0.66;
+    stage.classList.toggle("gone", risen > 0.5);
+    cards.forEach((c, k) => {
+      const w = win[k], a = PLACE[k] + turned, on = k === active;
+      w.out += ((clockAt > -INTRO + 0.2 + k * 0.11 && risen < 0.4 + ((k * 5) % 6) * 0.06 ? 1 : 0) - w.out) * (1 - Math.exp(-dt * 5.5));
+      w.big += ((on && w.out > 0.5 ? 1 : 0) - w.big) * (1 - Math.exp(-dt * 8));
+      let x = cos(a) * rx, y = sin(a) * ry; const b = w.big, bx = phone ? x * 0.35 : x * 0.94, by = phone ? 10.2 * rem : y * (1 + 0.1 * Math.abs(sin(a)));
+      x = (x + (bx - x) * b) * w.out; y = (y + (by - y) * b) * w.out;
+      const flat = 1 - b, k1 = (small + (1 - small) * b) * (0.06 + 0.94 * w.out);
+      c.style.opacity = clamp(w.out * 3); c.style.zIndex = b > 0.3 ? 8 : 6;
+      c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) perspective(900px) rotateY(${(-14 * cos(a) * flat).toFixed(2)}deg) rotateX(${(9 * sin(a) * flat).toFixed(2)}deg) rotate(${(5 * cos(a) * sin(a) * 2 * flat).toFixed(2)}deg) scale(${k1.toFixed(3)})`;
+    });
+  }
+  stage.classList.add("moving");
   hold.addEventListener("click", () => { frozen = !frozen; hold.textContent = frozen ? "Play" : "Pause"; });
 
   // ── The film
@@ -233,8 +251,8 @@
   let last = 0, running = false;
   function frame(ms) {
     const now = ms / 1000, dt = Math.min(0.05, now - last || 0.016); last = now;
-    place(dt); spread();
-    const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) { rest(); cards.forEach((c) => c.classList.remove("front")); }
+    place(dt); orbit(dt);
+    const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) choose(-1);
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
     setPhase(s.state); flyTo(s.to, now);
@@ -242,7 +260,7 @@
     // Nothing to draw while the film plays: it has its own orb, and the battery is yours
     running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
   }
-  const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => c.classList.add("out")); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
+  const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => c.style.transform = c.style.opacity = ""); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
   const start = () => { videos.forEach((v) => v.controls = still.matches); if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); if (!running) { running = true; requestAnimationFrame(frame); } } };
   still.addEventListener("change", start); start();
 })();

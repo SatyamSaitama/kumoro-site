@@ -3,19 +3,20 @@
 /* Hallmark · waive 1 · brand face · Kumoro runs only on Macs, its film is set in SF Pro, and every visitor who can use it already has it */
 /* Hallmark · waive 6b · centred hero · the orb sits at the top centre of the screen in the app, and the hero hangs from it */
 :root {
-  --color-paper: oklch(0.948 0.02 262);
-    --color-night: oklch(0.235 0.085 266);
-  --color-night-2: oklch(0.295 0.095 266);
-  --color-ink: oklch(0.21 0.045 266);
-  --color-ink-2: oklch(0.42 0.045 264);
-  --color-ink-3: oklch(0.52 0.045 264);
+  --color-paper: oklch(0.145 0.034 266);
+    --color-night: oklch(0.21 0.062 266);
+  --color-night-2: oklch(0.275 0.075 266);
+  --color-ink: oklch(0.97 0.01 262);
+  --color-ink-2: oklch(0.8 0.03 262);
+  --color-ink-3: oklch(0.64 0.04 262);
   --color-on-night: oklch(0.97 0.012 262);
   --color-on-night-2: oklch(0.82 0.045 262);
-  --color-rule: oklch(0.86 0.03 262);
-  --color-focus: oklch(0.52 0.2 262);
+  --color-rule: oklch(0.3 0.045 264);
+  --color-deep: oklch(0.2 0.05 266);
+  --color-focus: oklch(0.74 0.14 250);
   --color-focus-night: oklch(0.82 0.12 230);
-  --color-shadow: oklch(0.3 0.08 266 / 0.22);
-  --color-pill: oklch(0.18 0.05 266 / 0.86);
+  --color-shadow: oklch(0.05 0.03 266 / 0.6);
+  --color-pill: oklch(0.275 0.075 266 / 0.92);
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
   --font-hand: "Chalkboard SE", "Bradley Hand", "Comic Sans MS", cursive;
   --font-code: "SF Mono", Menlo, monospace;
@@ -63,38 +64,37 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 #pointer, #ring { position: absolute; left: 0; top: 0; }
 #ring { width: 44px; height: 44px; border: 2px solid var(--color-focus); border-radius: var(--radius-pill); opacity: 0; }
 
-.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 var(--space-lg); border-radius: var(--radius-pill); background: var(--color-night); color: var(--color-on-night); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 0.18s; }
-.btn:hover { background: var(--color-night-2); }
+.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 var(--space-lg); border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-deep); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 0.18s; }
+.btn:hover { background: var(--color-on-night-2); }
 .btn:active { transform: translateY(1px); }
 
 .btn--small { min-height: 44px; padding: 0 1.125rem; }
-.bar a.btn { color: var(--color-on-night); }
+.bar a.btn { color: var(--color-deep); }
 .link { display: inline-flex; align-items: center; min-height: 52px; color: inherit; font-weight: 500; text-underline-offset: 0.3em; }
 
-.hero { display: grid; justify-items: center; text-align: center; padding: var(--space-xl) var(--gutter); }
-.hero h1 { font-size: clamp(2.75rem, 6vw, 5rem); }
-.hero__line { margin-top: var(--space-sm); font-size: clamp(1.375rem, 2.4vw, 1.875rem); letter-spacing: -0.02em; line-height: 1.3; }
-.hero__do { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-lg); }
-.hero__small { margin-top: var(--space-sm); color: var(--color-ink-2); font-size: var(--text-sm); }
+.hero { display: grid; justify-items: center; text-align: center; padding: var(--space-lg) var(--gutter) var(--space-xl); }
+.hero h1 { font-size: clamp(2.75rem, 5.4vw, 4.5rem); }
+.hero__line { margin-top: var(--space-xs); font-size: clamp(1.375rem, 2.4vw, 1.875rem); letter-spacing: -0.02em; line-height: 1.3; }
+.hero__do { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-md); }
+.hero__small { margin-top: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm); }
 
-/* Six windows float around the orb. The one asked for comes forward beside it, full size, and only touches its edge. */
-.stage { position: relative; width: 100%; max-width: 82rem; height: 37rem; margin-top: var(--space-lg); --small: 0.72; }
-.stage__orb { position: absolute; left: 50%; top: 18rem; width: 1px; height: 1px; }
-.card { position: absolute; z-index: 4; left: 50%; top: 18rem; width: 21rem; aspect-ratio: 16 / 9; margin: -5.9rem 0 0 -10.5rem; border-radius: 1rem; overflow: clip; background: var(--color-night); box-shadow: 0 0 0 1px var(--color-shadow), 0 1.25rem 3rem -0.5rem var(--color-shadow); transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--small)); }
+/* Six windows circle the orb (main.js moves them; these places are where they rest without it).
+   The one asked for grows where it is, beside the orb, never over it. */
+.stage { position: relative; width: 100%; max-width: 82rem; height: 36.5rem; margin-top: 0; }
+.stage__orb { position: absolute; left: 50%; top: 16.25rem; width: 1px; height: 1px; }
+.card { position: absolute; z-index: 6; left: 50%; top: 16.25rem; width: 20rem; margin: -6.7rem 0 0 -10rem; border-radius: 0.875rem; overflow: clip; background: var(--color-night); box-shadow: 0 0 0 1px var(--color-rule), 0 1.5rem 3rem -0.75rem var(--color-shadow); transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0.68); }
 .card video, .card .gfx { width: 100%; height: 100%; object-fit: cover; }
-.card b { position: absolute; left: 34%; top: 42%; width: 1px; height: 1px; } .card b + b { left: 74%; top: 68%; }
-.js .card { transition: transform 0.9s var(--ease-out), opacity 0.4s; }
-.js .card:not(.out) { opacity: 0; transform: translate(0, 0) scale(0.05); }
-.js .card.front { z-index: 8; transform: translate(var(--fx), var(--fy)); }
-.card--tl { --x: -21rem; --y: -10.5rem; --r: -5deg; --fx: -17.5rem; --fy: -6.5rem; } .card--l { --x: -30.5rem; --y: 0.75rem; --r: 3deg; --fx: -19.5rem; --fy: 1rem; } .card--bl { --x: -20.5rem; --y: 12rem; --r: -3deg; --fx: -17rem; --fy: 8rem; }
-.card--tr { --x: 21rem; --y: -10.5rem; --r: 5deg; --fx: 17.5rem; --fy: -6.5rem; } .card--r { --x: 30.5rem; --y: 0.75rem; --r: -4deg; --fx: 19.5rem; --fy: 1rem; } .card--br { --x: 20.5rem; --y: 12rem; --r: 3deg; --fx: 17rem; --fy: 8rem; }
-.js .card { animation: drift 7s ease-in-out infinite; } .js .card:nth-of-type(2n) { animation-delay: -3.5s; } .js .card:nth-of-type(3n) { animation-delay: -5.2s; }
-@keyframes drift { 50% { translate: 0 -0.55rem; } }
-.ask-bar { position: absolute; z-index: 9; left: 50%; top: 0; translate: -50% 0; display: flex; align-items: center; gap: 4px; width: max-content; max-width: 100%; min-width: 15rem; height: 3.25rem; padding: 0 var(--space-lg); border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-ink); font-size: var(--text-md); font-weight: 500; text-align: left; white-space: nowrap; box-shadow: 0 1rem 2rem -0.5rem var(--color-shadow); }
-.ask-bar span { flex: 1; margin-right: var(--space-md); }
-.ask-bar i { width: 3px; height: 14px; border-radius: 3px; background: var(--color-focus); transform: scaleY(0.35); }
-.talking .ask-bar i { animation: talk 0.5s ease-in-out infinite alternate; }
-.ask-bar i:nth-of-type(2) { animation-delay: -0.2s; } .ask-bar i:nth-of-type(3) { animation-delay: -0.37s; }
+.card b { position: absolute; left: 34%; top: 42%; width: 1px; height: 1px; } .card b + b { left: 74%; top: 66%; }
+.moving .card { will-change: transform; }
+.card--tl { --x: -14rem; --y: -10rem; --r: -5deg; } .card--l { --x: -24rem; --y: 0.75rem; --r: 3deg; } .card--bl { --x: -14rem; --y: 11.5rem; --r: -3deg; }
+.card--tr { --x: 14rem; --y: -10rem; --r: 5deg; } .card--r { --x: 24rem; --y: 0.75rem; --r: -4deg; } .card--br { --x: 14rem; --y: 11.5rem; --r: 3deg; }
+.card__ask { display: flex; align-items: center; gap: 3px; height: 2.125rem; padding: 0 0.875rem; background: var(--color-night-2); color: var(--color-on-night); font-size: 0.875rem; font-weight: 500; line-height: 1; text-align: left; white-space: nowrap; }
+.card__ask i { width: 2.5px; height: 11px; border-radius: 3px; background: var(--color-focus); opacity: 0; transform: scaleY(0.35); }
+.card__ask i:first-of-type { margin-left: auto; }
+.card.asked .card__ask i { opacity: 1; animation: talk 0.45s ease-in-out infinite alternate; }
+.card.asked .card__ask i:nth-of-type(2) { animation-delay: -0.2s; }
+.card.asked .card__ask i:nth-of-type(3) { animation-delay: -0.37s; }
+.card__pic { position: relative; aspect-ratio: 16 / 9; }
 @keyframes talk { to { transform: scaleY(1.2); } }
 .stage__pause { position: absolute; left: 50%; bottom: 0; translate: -50% 0; min-height: 44px; padding: 0 var(--space-md); color: var(--color-ink-2); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.3em; }
 html:not(.js) .stage__pause { display: none; }
@@ -108,7 +108,7 @@ html:not(.js) .stage__pause { display: none; }
 .film__play { display: none; position: absolute; z-index: 1; inset: 0; width: 100%; align-items: end; justify-items: center; padding-bottom: 6%; }
 .js .film__play { display: grid; }
 .js .film__play[hidden] { display: none; }
-.film__play span { display: inline-flex; align-items: center; min-height: 64px; padding: 0 var(--space-xl); border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-ink); font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.015em; box-shadow: 0 0.75rem 2rem var(--color-shadow); }
+.film__play span { display: inline-flex; align-items: center; min-height: 64px; padding: 0 var(--space-xl); border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-deep); font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.015em; box-shadow: 0 0.75rem 2rem var(--color-shadow); }
 .film__play:focus-visible { outline-offset: -6px; outline-color: var(--color-on-night); }
 
 /* Things it can do. Stacked by default; with room and motion allowed, a list that holds still while the arrow works down it. */
@@ -138,11 +138,7 @@ html:not(.js) .things__pause { display: none; }
   .js .things__pause { margin-top: 0; }
 }
 
-@media (min-width: 40.01rem) and (max-width: 78rem) {
-  .card { width: 16rem; margin: -4.5rem 0 0 -8rem; }
-  .card--tl { --x: -15rem; --y: -9.5rem; --fx: -12.5rem; --fy: -8rem; } .card--l { --x: -20rem; --y: 0.75rem; --fx: -14.5rem; --fy: 1rem; } .card--bl { --x: -14.5rem; --y: 11rem; --fx: -12rem; --fy: 9rem; }
-  .card--tr { --x: 15rem; --y: -9.5rem; --fx: 12.5rem; --fy: -8rem; } .card--r { --x: 20rem; --y: 0.75rem; --fx: 14.5rem; --fy: 1rem; } .card--br { --x: 14.5rem; --y: 11rem; --fx: 12rem; --fy: 9rem; }
-}
+@media (min-width: 40.01rem) and (max-width: 64rem) { .card { width: 16.5rem; margin: -5.7rem 0 0 -8.25rem; } }
 
 /* Reading: one column, with the contents beside it */
 .text { max-width: 42rem; margin: 0 auto; font-size: 1.1875rem; line-height: 1.62; }
@@ -162,7 +158,7 @@ table { width: 100%; margin-top: var(--space-xl); border-collapse: collapse; fon
 th, td { padding: var(--space-md) 0; border-top: 1px solid var(--color-rule); text-align: left; vertical-align: top; }
 th { width: 38%; padding-right: var(--space-lg); font-weight: 600; }
 .toc { display: none; }
-.text kbd { background: var(--color-night); color: var(--color-on-night); }
+.text kbd { background: var(--color-night-2); color: var(--color-on-night); }
 @media (min-width: 75rem) {
   .toc { display: grid; gap: var(--space-xs); position: sticky; top: 7rem; float: left; margin-left: max(0px, calc(50% - 41rem)); font-size: var(--text-sm); }
   .toc a { display: flex; align-items: center; min-height: 32px; color: var(--color-ink-3); text-decoration: none; }
@@ -181,7 +177,7 @@ th { width: 38%; padding-right: var(--space-lg); font-weight: 600; }
 .code { position: relative; margin-top: var(--space-xl); border-radius: var(--radius-frame); background: var(--color-night-2); }
 .code code { font: inherit; }
 .code pre { overflow-x: auto; padding: var(--space-xl) 0 var(--space-xl) var(--space-lg); margin-right: 8.5rem; font: 400 clamp(0.875rem, 1.35vw, 1.0625rem)/1.8 var(--font-code); }
-.code button { position: absolute; right: var(--space-md); top: 50%; translate: 0 -50%; min-height: 44px; padding: 0 var(--space-lg); border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-ink); font-weight: 500; }
+.code button { position: absolute; right: var(--space-md); top: 50%; translate: 0 -50%; min-height: 44px; padding: 0 var(--space-lg); border-radius: var(--radius-pill); background: var(--color-on-night); color: var(--color-deep); font-weight: 500; }
 .code button:hover { background: var(--color-on-night-2); }
 html:not(.js) .code button { display: none; }
 .code__note { margin-top: var(--space-md); color: var(--color-on-night-2); }
@@ -201,7 +197,7 @@ kbd { padding: 0.08em 0.4em; border-radius: 0.3em; background: var(--color-night
 .g-grid { stroke: oklch(0.89 0.012 262); stroke-width: 0.7; } .g-axis { stroke: var(--g-ink); stroke-width: 1; }
 .g-cell, .g-menu { font-size: 9px; fill: var(--g-ink); } .g-bold { font-weight: 650; } .g-menu { font-size: 10px; }
 .g-card { fill: oklch(1 0 0); fill: oklch(0.995 0.002 262); stroke: oklch(0.85 0.02 262); }
-.g-bar { fill: var(--color-focus); transform-box: fill-box; transform-origin: bottom; } .g-bar1 { fill: oklch(0.66 0.13 235); } .g-bar2 { fill: oklch(0.72 0.12 190); } .g-bar3 { fill: oklch(0.76 0.13 85); } .g-bar4 { fill: oklch(0.7 0.13 40); }
+.g-bar { fill: oklch(0.55 0.2 262); transform-box: fill-box; transform-origin: bottom; } .g-bar1 { fill: oklch(0.66 0.13 235); } .g-bar2 { fill: oklch(0.72 0.12 190); } .g-bar3 { fill: oklch(0.76 0.13 85); } .g-bar4 { fill: oklch(0.7 0.13 40); }
 .g-word { font: 500 12px/1 var(--font-code); fill: var(--color-on-night); } .g-caret { fill: oklch(0.8 0.13 220); }
 .g-line, .g-chalk { fill: none; stroke: oklch(0.55 0.04 262); stroke-width: 1.4; stroke-dasharray: 1; } .g-chalk { stroke: var(--g-chalk); stroke-width: 1; opacity: 0.75; }
 .g-box { stroke-width: 1.2; } .g-box--a { fill: oklch(0.88 0.07 245); stroke: oklch(0.55 0.13 250); } .g-box--b { fill: oklch(0.91 0.08 155); stroke: oklch(0.55 0.11 155); } .g-box--c { fill: oklch(0.93 0.09 92); stroke: oklch(0.63 0.11 85); }
@@ -228,15 +224,11 @@ kbd { padding: 0.08em 0.4em; border-radius: 0.3em; background: var(--color-night
 @media (max-width: 40rem) {
   .bar__quiet { display: none; }
   .kumo__status { display: none; }
-  /* On a phone the window asked for opens under the orb, so both are in view */
-  .stage { height: 29.5rem; --small: 0.5; }
-  .stage__orb, .card { top: 10.75rem; }
-  .card { width: 13.5rem; margin: -3.8rem 0 0 -6.75rem; border-radius: 0.75rem; }
-  .card--tl { --x: -7.2rem; --y: -4.5rem; } .card--l { --x: -7.6rem; --y: 1.25rem; } .card--bl { --x: -7rem; --y: 7rem; }
-  .card--tr { --x: 7.2rem; --y: -4.5rem; } .card--r { --x: 7.6rem; --y: 1.25rem; } .card--br { --x: 7rem; --y: 7rem; }
-  .card { --fx: 0rem !important; --fy: 9.75rem !important; }
+  .stage { height: 33rem; }
+  .stage__orb, .card { top: 14rem; }
+  .card { width: 15rem; margin: -5.3rem 0 0 -7.5rem; border-radius: 0.75rem; }
+  .card__ask { padding: 0 0.625rem; font-size: 0.6875rem; }
   .film__play span { min-height: 48px; padding: 0 var(--space-lg); font-size: var(--text-md); }
-  .ask-bar { font-size: var(--text-sm); }
   .text { font-size: 1.125rem; } .lead { font-size: 1.25rem; }
   th, td { display: block; width: auto; padding-right: 0; } td { padding-top: 0; border-top: 0; } th { padding-bottom: var(--space-xs); }
   .code pre { margin-right: 0; padding-top: 5rem; font-size: var(--text-sm); }
