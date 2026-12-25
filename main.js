@@ -181,17 +181,14 @@
     links.forEach((a) => a.toggleAttribute("aria-current", a === now?.link));
   };
 
-  // ── The opening: six windows leave the orb and circle it. One after another, a request is typed, its window grows
+  // ── The opening: the windows leave the orb and circle it. One after another, a request is typed, its window grows
   // where it is and does it from the start, and the arrow goes from one to the next.
   const stage = $("#stage"), hold = $("#still"), INTRO = 1.5, TURN = 2 * PI / 46;
-  const ASKS = [["portrait", 4.3], ["email", 3.6], ["neural", 3.1], ["sales", 3],
-    ["netflix", 2.9], ["remind", 2.9], ["compressor", 3]], GATHER = 1.5;   // then they all go back into the orb, and out again
+  const ASKS = [["email", 3.7], ["budget", 3.5], ["summary", 3.5], ["remind", 3.1], ["guide", 3.7]], GATHER = 1.5;   // then they all go back into the orb, and out again
   const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player), total = ASKS.reduce((n, a) => n + a[1], 0);
   // Placed so that each one is on its way past the side of the orb when its turn comes
-  const PLACE = [3.59, 6.18, 2.69, 5.29, 1.8, 4.49, 0.9], win = cards.map(() => ({ out: 0, big: 0 }));
+  const PLACE = [2.98, 0.47, 1.72, 5.49, 4.24], win = cards.map(() => ({ out: 0, big: 0 }));
   let clockAt = -INTRO, turned = 0, frozen = false, active = -1;
-  // The portrait is a real recording: all of it, quickly, so you see every line being drawn
-  shows[0].preload = "auto"; shows[0].defaultPlaybackRate = shows[0].playbackRate = 3;
   // Left early, a drawing is shown finished
   const finish = (v) => { if (!v.el && v.readyState && !v.ended) v.currentTime = v.duration - 0.05; };
   function choose(i) {
@@ -217,11 +214,11 @@
   function orbit(dt) {
     if (!frozen) turned += dt * TURN;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), phone = innerWidth <= 640, tablet = innerWidth <= 1024, ease = 1 - Math.exp(-dt * 4);
-    const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.2 : 10.4) * rem, small = phone ? 0.44 : 0.62;
+    const rx = (phone ? 7.4 : tablet ? 17 : 25) * rem, ry = (phone ? 9.2 : 10.4) * rem, small = phone ? 0.48 : 0.7;
     look3.x += (look3.tx - look3.x) * ease; look3.y += (look3.ty - look3.y) * ease;
     stage.classList.toggle("gone", risen > 0.5);
     cards.forEach((c, k) => {
-      const w = win[k], a = PLACE[k] + turned, on = k === active, order = ((k * 5) % 7) * 0.05;
+      const w = win[k], a = PLACE[k] + turned, on = k === active, order = ((k * 3) % 5) * 0.06;
       const out = clockAt > -INTRO + 0.2 + k * 0.1 && clockAt < total + k * 0.07 && risen < 0.4 + order;
       w.out += ((out ? 1 : 0) - w.out) * (1 - Math.exp(-dt * (out ? 5.5 : 7)));
       w.big += ((on && w.out > 0.5 ? 1 : 0) - w.big) * (1 - Math.exp(-dt * 8));
