@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kumoro: a second cursor for your Mac</title>
+<title>Meet Kumoro: a second cursor for your Mac</title>
 <meta name="description" content="Kumoro is an open source assistant for your Mac. Say what you need, and it does it while you watch, or shows you how.">
 <!-- Test version: remove the next line at launch so search engines list the site. -->
 <meta name="robots" content="noindex">
@@ -23,29 +23,45 @@
 </head>
 <body>
 
-<!-- Kumoro itself: the orb, its status, and the arrow that leaves it. Drawn by main.js. -->
+<header class="bar">
+  <div class="bar__in">
+    <a class="bar__name" href="#start">Kumoro</a>
+    <nav aria-label="Main"><a class="bar__quiet" href="#can">What it does</a><a class="bar__quiet" href="https://github.com/SatyamSaitama/kumoro">GitHub</a><a class="btn btn--small" href="#get">Get Kumoro</a></nav>
+  </div>
+</header>
+
+<!-- Kumoro itself: one orb. It starts big in the opening, then follows you up into the bar. Drawn by main.js. -->
 <div class="kumo" aria-hidden="true">
   <div class="kumo__orb"><canvas id="cloud"></canvas><canvas id="arrow"></canvas></div>
   <span class="kumo__status" id="status">Ready</span>
 </div>
 <div class="fly" aria-hidden="true"><i id="ring"></i><canvas id="pointer"></canvas></div>
 
-<header class="top">
-  <a class="top__name" href="#start">Kumoro</a>
-  <nav class="top__links" aria-label="Main"><a href="#get">Install</a><a href="https://github.com/SatyamSaitama/kumoro">GitHub</a></nav>
-</header>
-
 <main id="start">
   <section class="hero">
-    <h1>A second cursor for your Mac.</h1>
-    <p>Say what you need. Kumoro does it while you watch, or shows you how. Your own mouse stays put.</p>
-    <a class="btn" href="#film" id="watch" data-stop data-state="ready" data-at="0.9 0.7">Watch the 4-minute film</a>
+    <h1>Meet Kumoro</h1>
+    <p class="hero__line">A second cursor for your Mac.</p>
+    <div class="hero__do"><a class="btn" href="#get">Get Kumoro</a><a class="link" href="#film">Watch the film</a></div>
+    <p class="hero__small">Free and open source. For Apple silicon Macs, macOS 14 or later.</p>
+
+    <!-- The opening: a request is typed, its result flies out of the orb, the arrow goes and taps it. -->
+    <div class="stage" id="stage">
+      <p class="ask-bar" aria-hidden="true"><span id="typed">Draw a portrait of me</span><i></i><i></i><i></i></p>
+      <div class="stage__orb" id="nest"></div>
+      <div class="card card--tl" data-card="portrait"><video muted playsinline preload="none" poster="media/portrait.webp" src="media/portrait.mp4" width="1440" height="810" aria-label="A pen portrait, made by Kumoro"></video><b></b><b></b></div>
+      <div class="card card--l" data-card="neural"><video muted playsinline preload="none" poster="media/neural.webp" src="media/neural.mp4" width="1440" height="810" aria-label="A chalkboard lesson, made by Kumoro"></video><b></b><b></b></div>
+      <div class="card card--bl" data-card="sales"><video muted playsinline preload="none" poster="media/sales.webp" src="media/sales.mp4" width="1440" height="810" aria-label="A spreadsheet with a chart, made by Kumoro"></video><b></b><b></b></div>
+      <div class="card card--tr" data-card="netflix"><video muted playsinline preload="none" poster="media/netflix.webp" src="media/netflix.mp4" width="1440" height="810" aria-label="A system diagram, made by Kumoro"></video><b></b><b></b></div>
+      <div class="card card--r" data-card="compressor"><video muted playsinline preload="none" poster="media/compressor.webp" src="media/compressor.mp4" width="1440" height="810" aria-label="A 3D model, made by Kumoro"></video><b></b><b></b></div>
+      <div class="card card--br" data-card="typing"><video muted playsinline preload="none" poster="media/typing.webp" src="media/typing.mp4" width="1440" height="810" aria-label="A typing test, made by Kumoro"></video><b></b><b></b></div>
+      <button class="stage__pause" id="still" type="button">Pause</button>
+    </div>
   </section>
 
   <section class="film" id="film" aria-label="The film">
     <div class="film__frame">
       <video id="player" controls playsinline preload="none" poster="media/film.webp" src="media/film.mp4" width="1920" height="1080"><track kind="captions" srclang="en" label="English" src="media/film.vtt"></video>
-      <button class="film__play" id="play" type="button" data-stop data-state="ready" data-at="0.6 0.62"><span>Play the film</span></button>
+      <button class="film__play" id="play" type="button" data-stop data-state="ready" data-at="0.7 0.7"><span>Play the film</span></button>
     </div>
     <div class="film__cuts" role="group" aria-label="Choose a cut">
       <button type="button" aria-pressed="true" data-film="film">The film, 4:00</button>
@@ -53,7 +69,13 @@
     </div>
   </section>
 
-  <section class="things" id="things" aria-labelledby="things-title">
+  <section class="text lead">
+    <p>Kumoro lives at the top of your screen. You tell it what you need, out loud or in writing, and a small arrow leaves the orb and gets to work in the apps you already use. Your own mouse stays where you left it.</p>
+    <p>It can also teach. Ask how something works and it draws the idea on your screen while it talks. Ask how to do something and it points at the next thing to click, then waits for you.</p>
+    <p>You can talk over it, change your mind halfway, or take over at any moment.</p>
+  </section>
+
+  <section class="things" id="can" aria-labelledby="things-title">
     <h2 id="things-title">Say it the way you’d say it to a friend.</h2>
     <!-- One <li> is one thing Kumoro can do. To add another (a game, say), copy an <li>, put its clip and still in media/, and
          change the words. The list, the scrolling and the arrow pick it up by themselves. data-state is what the orb shows:
@@ -95,37 +117,79 @@
           <figure><video muted loop playsinline preload="none" poster="media/pivot.webp" src="media/pivot.mp4" width="1440" height="810" aria-label="Kumoro pointing out each step of making a pivot table"></video>
           <figcaption>You do the clicking. It points at the next step and waits for you.</figcaption></figure>
         </li>
-        <li data-state="thinking">
-          <h3><button type="button"><span>“Draw the architecture as I explain it.”</span></button></h3>
-          <figure><video muted loop playsinline preload="none" poster="media/explain.webp" src="media/explain.mp4" width="1440" height="810" aria-label="A blueprint of how Kumoro works, drawn as it is described"></video>
-          <figcaption>Talk it through and the diagram grows. This one is Kumoro itself. Pauses trimmed, sped up 3×.</figcaption></figure>
-        </li>
       </ol>
-      <button class="things__pause" id="pause" type="button">Pause the clips</button>
+        <button class="things__pause" id="pause" type="button">Pause the clips</button>
       </div>
     </div>
   </section>
 
-  <section class="ask">
-    <div>
-      <h2>It stops when it matters.</h2>
-      <p>Money, passwords and account changes always wait for you. Here it wanted to open a site nobody had mentioned, so it asked. Press Esc, or just click or type in another app, and it stops.</p>
+  <div class="article">
+    <nav class="toc" aria-label="On this page">
+      <a href="#how"><span>How it works</span></a>
+      <a href="#ai"><span>Your own AI</span></a>
+      <a href="#stops"><span>When it stops</span></a>
+      <a href="#privacy"><span>What it sees</span></a>
+      <a href="#limits"><span>What it can’t do yet</span></a>
+    </nav>
+    <div class="text">
+      <section id="how" data-section data-state="thinking">
+        <h2><span>How it works</span></h2>
+        <p>Press <kbd><span aria-hidden="true">⌥</span><span class="hidden">Option</span> Space</kbd> and start talking, or click the orb to type. Kumoro looks at the window you’re in, decides on the next step, does it, and checks that it worked before it goes on.</p>
+        <p>Simple things, like opening an app or a new tab, happen on your Mac without asking an AI at all. Fast things, like typing along with a moving line of text, run in a loop on your Mac, because waiting for an AI at every step would be too slow.</p>
+        <figure>
+          <video controls muted playsinline preload="none" poster="media/explain.webp" src="media/explain.mp4" width="1440" height="810" aria-label="A blueprint of how Kumoro works, drawn as it is described"></video>
+          <figcaption>How Kumoro works, drawn by Kumoro while I described it. Pauses trimmed, sped up 3×.</figcaption>
+        </figure>
+      </section>
+
+      <section id="ai" data-section data-state="working">
+        <h2><span>Bring your own AI</span></h2>
+        <p>Kumoro doesn’t come with an AI or a subscription. You choose one, and it never switches to another by itself.</p>
+        <table>
+          <tr><th scope="row">A plan you already have</th><td>Claude Code or Codex, installed and signed in.</td></tr>
+          <tr><th scope="row">Your own API key</th><td>From Anthropic, OpenAI or a compatible service. You pay them for what you use.</td></tr>
+          <tr><th scope="row">A model on your Mac</th><td>Through LM Studio, Ollama or llama.cpp. Free, and your screen stays on your Mac.</td></tr>
+          <tr><th scope="row">Apple’s own model</th><td>On Macs with Apple Intelligence. Best for short tasks.</td></tr>
+        </table>
+      </section>
+
+      <section id="stops" data-section data-state="needs">
+        <h2><span>It stops when it matters</span></h2>
+        <p>Money, passwords and account changes always wait for you. Below, it wanted to open a site nobody had mentioned, so it asked.</p>
+        <figure><img src="media/ask.webp" width="876" height="332" loading="lazy" data-stop data-state="needs" data-at="0.955 0.84" alt="Kumoro asking: Open monkeytype.com? That site wasn’t in your request. With two buttons, Cancel and Approve once."></figure>
+        <p>Click or type in another app and Kumoro gets out of the way. Press Esc and it stops.</p>
+      </section>
+
+      <section id="privacy" data-section data-state="ready">
+        <h2><span>What it sees, and where that goes</span></h2>
+        <p>To help, Kumoro has to look at your screen. With a model on your Mac, nothing leaves it. With a cloud AI, it sends your request and the text on that screen to the one you chose, and a picture only if you allow screenshots.</p>
+        <p>Name the apps it must never look at, and it pauses while one of them is in front. What it did in a session is forgotten when you quit. The code is open, so you can check all of this yourself.</p>
+      </section>
+
+      <section id="limits" data-section data-state="ready">
+        <h2><span>What it can’t do yet</span></h2>
+        <ul>
+          <li><b>Long jobs across several apps</b> don’t always finish. I’m working on it.</li>
+          <li><b>It isn’t instant.</b> The AI needs a few seconds to think, so most clips here are sped up. The captions say by how much.</li>
+          <li><b>There is no ready-made download.</b> Your Mac builds the app, which takes a few minutes.</li>
+          <li><b>Some sites notice.</b> Monkeytype marked its 400 words per minute as invalid.</li>
+        </ul>
+      </section>
     </div>
-    <img src="media/ask.webp" width="876" height="332" loading="lazy" data-stop data-state="needs" data-at="0.955 0.84" alt="Kumoro asking: Open monkeytype.com? That site wasn’t in your request. With two buttons, Cancel and Approve once.">
-  </section>
+  </div>
 
   <section class="yours" id="get">
-    <h2>Your computer.<br><span data-stop data-state="ready" data-at="1.02 0.72">Your assistant.</span></h2>
-    <div class="yours__facts">
-      <p>Kumoro is free and open source, under the <a href="https://github.com/SatyamSaitama/kumoro/blob/main/LICENSE">MIT license</a>. Read it, change it, build on it.</p>
-      <p>Bring your own AI: the Claude Code or Codex you’re already signed in to, an API key, or a model that runs on your Mac and keeps your screen there.</p>
-      <p>You need an Apple silicon Mac, macOS 14 or later, and Apple’s free Command Line Tools (about 2 GB, not the full Xcode). One command builds it and opens it:</p>
-    </div>
+    <h2><span data-stop data-state="ready" data-at="1.02 0.72">Get Kumoro</span></h2>
+    <ol class="steps">
+      <li><h3>Get Apple’s tools</h3><p>If you’ve never built an app, run <code>xcode-select --install</code> in Terminal. It’s free and takes about 2 GB. You don’t need the full Xcode.</p></li>
+      <li><h3>Paste one line</h3><p>Copy the line below into Terminal. Your Mac builds Kumoro and opens it, in about five minutes.</p></li>
+      <li><h3>Choose your AI</h3><p>A short setup asks which AI to use and which permissions to allow. Then you can start talking.</p></li>
+    </ol>
     <div class="code">
       <pre id="code" tabindex="0" aria-label="Install command"><code>curl -fsSL https://raw.githubusercontent.com/SatyamSaitama/kumoro/main/install.sh | zsh</code></pre>
       <button type="button" id="copy" data-stop data-state="working" data-at="0.8 0.8">Copy</button>
     </div>
-    <p class="code__note">Paste it into Terminal. It takes a few minutes, and running it again updates Kumoro. <a href="https://github.com/SatyamSaitama/kumoro/blob/main/install.sh">Read what it does first</a>.</p>
+    <p class="code__note">Run it again any time to update. <a href="https://github.com/SatyamSaitama/kumoro/blob/main/install.sh">Read what it does first</a>. Free and open source, under the <a href="https://github.com/SatyamSaitama/kumoro/blob/main/LICENSE">MIT license</a>.</p>
     <p class="hidden" id="said" role="status"></p>
     <p class="yours__last"><span data-stop="home" data-state="listening">Then press <kbd><span aria-hidden="true">⌥</span><span class="hidden">Option</span> Space</kbd> and start talking.</span></p>
   </section>

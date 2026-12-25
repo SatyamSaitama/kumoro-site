@@ -7,13 +7,13 @@
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), { sin, cos, PI } = Math;
 
   // ── Canvas helpers
-  const ratio = Math.min(3, devicePixelRatio || 1);
-  const canvas = (id, size) => {
+  const canvas = (id, size, zoom = 1) => {
+    const ratio = Math.min(3, devicePixelRatio || 1) * zoom;
     const c = $(id); c.width = c.height = size * ratio; c.style.width = c.style.height = size + "px";
     const g = c.getContext("2d");
     return { c, size, clear() { g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size); g.translate(size / 2, size / 2); return g; } };
   };
-  const SIZE = 58, cloud = canvas("#cloud", 100), arrow = canvas("#arrow", 84), flyer = canvas("#pointer", 72);
+  const SIZE = 58, cloud = canvas("#cloud", 100, 3), arrow = canvas("#arrow", 84, 3), flyer = canvas("#pointer", 72);
   const rgba = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
 
   // ── The orb. c1, c2, c3, core, highlight, halo for each phase
@@ -72,9 +72,17 @@
   }
 
   // ── The flight: leaves the cloud, turns, sweeps along an arc, slips a hair past the spot and settles
-  const HOME = SIZE * 0.265, OUT = 19;
+  const OUT = 19;
   let away = false, stop = null, from = null, began = 0, length = 0.6, out0 = 0, at = { x: 0, y: 0 }, out = 0, landed = false, ringAt = -9;
   const orb = $(".kumo__orb"), ring = $("#ring");
+  // It sits large in the opening and shrinks into the bar as you scroll
+  const kumo = $(".kumo"), nest = $("#nest"); let size = 1;
+  function place() {
+    const y = nest.getBoundingClientRect().top, u = clamp((y - 36) / 340), wide = innerWidth > 640 ? 4.2 : 2.6;
+    size = 0.74 + (wide - 0.74) * u * u * (3 - 2 * u);
+    kumo.style.transform = `translate(${document.documentElement.clientWidth / 2}px,${Math.max(36, y)}px) scale(${size})`;
+    document.documentElement.classList.toggle("docked", y <= 36);
+  }
   const homePoint = () => { const r = orb.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   function pointOf(el) {
     if (!el) return homePoint();
@@ -95,7 +103,7 @@
     const bend = 4 * t * (1 - t) * Math.min(0.2, 120 / Math.max(1, Math.hypot(dx, dy)));
     at = { x: from.x + dx * t - dy * bend, y: from.y + dy * t + dx * bend }; out = stop ? out0 + (1 - out0) * u : out0 * (1 - u);
     if (u === 1 && !landed) { landed = true; if (!stop) { away = false; flyer.clear(); return; } if (phase !== "needs") ringAt = now; onLand(stop); }
-    const w = clamp((out - 0.18) / 0.62), turned = w * w * (3 - 2 * w), scale = HOME + (OUT - HOME) * turned, float = landed ? 1 : 0;
+    const w = clamp((out - 0.18) / 0.62), turned = w * w * (3 - 2 * w), home = SIZE * 0.265 * size, scale = home + (OUT - home) * turned, float = landed ? 1 : 0;
     const lean = stop ? clamp(dx / 420, -1, 1) * 20 * sin(PI * u) * turned : 0, deg = 135 + 100 * turned + lean, a = deg * PI / 180, r = scale * 0.92 * turned;
     const x = at.x + float * 2.2 * sin(now * 1.7) - cos(a) * r, y = at.y + float * 2.8 * sin(now * 2.3) - sin(a) * r;
     const g = flyer.clear(); g.rotate(a); drawArrow(g, scale, turned);
@@ -142,10 +150,48 @@
   function reached() {
     let best = stops[0]; const line = innerHeight * 0.85, atEnd = scrollY + innerHeight > document.documentElement.scrollHeight - 40;
     if (atEnd) return stops.at(-1);
-    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to ? pointOf(s.to).y : s.el.getBoundingClientRect().top) < line) best = s; }
+    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to && !s.link ? pointOf(s.to).y : s.el.getBoundingClientRect().top) < (s.link ? innerHeight * 0.35 : line)) best = s; }
     if (pinned.matches) { const r = track.getBoundingClientRect(); if (r.top < innerHeight * 0.45 && r.bottom > innerHeight * 0.8) best = stops.filter((s) => s.thing)[wanted()]; }
     return best;
   }
+
+  // Each part of the article: the arrow points at its name in the contents, or at its heading where there are none
+  const toc = $(".toc"), links = $$(".toc a");
+  const sections = $$("[data-section]").map((el) => {
+    const link = links.find((a) => a.hash === "#" + el.id), head = $("h2 span", el);
+    return { el: $("h2", el), get to() { return toc.offsetParent || toc.offsetWidth ? $("span", link) : head; }, state: el.dataset.state, link };
+  });
+  stops.push(...sections); stops.sort((a, b) => a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1);
+  const mark = () => {
+    const now = sections.filter((s) => s.el.getBoundingClientRect().top < innerHeight * 0.35).at(-1);
+    links.forEach((a) => a.toggleAttribute("aria-current", a === now?.link));
+  };
+
+  // ── The opening: ask, its window comes to the front and plays, the arrow works on it, then it floats aside for the next.
+  const stage = $("#stage"), typed = $("#typed"), hold = $("#still"), EACH = 3.6;
+  const ASKS = [["portrait", "Draw a portrait of me"], ["netflix", "Draw a system architecture for Netflix"], ["neural", "Teach me how a neural network works"],
+    ["compressor", "Teach me how a compressor works in 3D"], ["sales", "Chart my total sales"], ["typing", "Take a typing test"]];
+  const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map((c) => $("video", c)); let clockAt = 0, frozen = false;
+  // Only the last seconds, so every drawing is finished by the time it floats aside
+  const fromEnd = (v) => { if (v.readyState) v.currentTime = Math.max(0, v.duration - 3.7); else v.addEventListener("loadedmetadata", () => fromEnd(v), { once: true }); };
+  shows[0].preload = "auto";
+  function opening(dt) {
+    if (!frozen) clockAt = (clockAt + dt) % (EACH * ASKS.length + 3.6);
+    const i = Math.floor(clockAt / EACH), t = clockAt - i * EACH, done = i >= ASKS.length, home = clockAt > EACH * ASKS.length + 2.4;
+    const text = done ? "What’s next?" : ASKS[i][1], shown = text.slice(0, Math.ceil(t / 0.95 * text.length));
+    if (typed.textContent !== shown) typed.textContent = shown || "\u00a0";
+    stage.classList.toggle("talking", !done && t < 0.95 && !frozen);
+    cards.forEach((c, k) => {
+      const front = !done && k === i && t > 1.05;
+      if (front !== c.classList.contains("front")) { c.classList.toggle("front", front); if (front) { fromEnd(shows[k]); if (shows[k + 1]) shows[k + 1].preload = "auto"; } }
+      if (front && !frozen) { if (shows[k].paused && !shows[k].ended) shows[k].play().catch(() => {}); } else if (!shows[k].paused) shows[k].pause();
+      c.classList.toggle("out", !home && (k < i || front));
+    });
+    if (done || t < 1.05) return { to: null, state: done ? "ready" : "listening" };
+    return { to: cards[i].children[t < 2.3 ? 1 : 2], state: "working" };
+  }
+  const rest = () => shows.forEach((v) => v.pause());
+  hold.addEventListener("click", () => { frozen = !frozen; hold.textContent = frozen ? "Play" : "Pause"; });
 
   // ── The film
   const film = $("#player"), play = $("#play"), cuts = $$("[data-film]");
@@ -168,18 +214,19 @@
   });
 
   // ── Every frame
-  let last = 0, running = false; const t0 = performance.now() / 1000;
+  let last = 0, running = false;
   function frame(ms) {
     const now = ms / 1000, dt = Math.min(0.05, now - last || 0.016); last = now;
-    const s = reached(), opening = now - t0 < 1.5 && scrollY < 40;
+    place();
+    const playing = stage.getBoundingClientRect().bottom > innerHeight * 0.42, s = playing ? opening(dt) : reached(); mark(); if (!playing) rest();
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
-    setPhase(s.state); if (!opening) flyTo(s.to, now);
+    setPhase(s.state); flyTo(s.to, now);
     drawCloud(now, dt, voice); flight(now); drawHome(now, voice);
     // Nothing to draw while the film plays: it has its own orb, and the battery is yours
     running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
   }
-  const quiet = () => { away = false; stop = null; setPhase(reached().state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
+  const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => c.classList.add("out")); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
   const start = () => { videos.forEach((v) => v.controls = still.matches); if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); if (!running) { running = true; requestAnimationFrame(frame); } } };
   still.addEventListener("change", start); start();
 })();
