@@ -75,13 +75,16 @@
   const OUT = 19;
   let away = false, stop = null, from = null, began = 0, length = 0.6, out0 = 0, at = { x: 0, y: 0 }, out = 0, landed = false, ringAt = -9;
   const orb = $(".kumo__orb"), ring = $("#ring");
-  // It sits large in the opening and shrinks into the bar as you scroll
-  const kumo = $(".kumo"), nest = $("#nest"); let size = 1;
-  function place() {
-    const y = nest.getBoundingClientRect().top, u = clamp((y - 36) / 340), wide = innerWidth > 640 ? 4.2 : 2.6;
-    size = 0.74 + (wide - 0.74) * u * u * (3 - 2 * u);
-    kumo.style.transform = `translate(${document.documentElement.clientWidth / 2}px,${Math.max(36, y)}px) scale(${size})`;
-    document.documentElement.classList.toggle("docked", y <= 36);
+  // Large in the opening, it shrinks steadily all the way up into the bar, with a soft glide so a wheel's steps don't show
+  const kumo = $(".kumo"), nest = $("#nest"), TOP = 36; let size = 1, risen = 0, seat = null;
+  function place(dt = 0) {
+    const top = nest.getBoundingClientRect().top, first = top + scrollY, wide = innerWidth > 1248 ? 4.7 : innerWidth > 640 ? 3.8 : 2.35;
+    risen = clamp((first - top) / (first - TOP));
+    const goal = { y: Math.max(TOP, top), k: 0.74 + (wide - 0.74) * (1 - risen) ** 1.25 }, near = dt ? 1 - Math.exp(-dt * 16) : 1;
+    seat = seat ? { y: seat.y + (goal.y - seat.y) * near, k: seat.k + (goal.k - seat.k) * near } : goal;
+    size = seat.k;
+    kumo.style.transform = `translate(${document.documentElement.clientWidth / 2}px,${seat.y}px) scale(${size})`;
+    document.documentElement.classList.toggle("docked", risen > 0.985);
   }
   const homePoint = () => { const r = orb.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   function pointOf(el) {
@@ -177,36 +180,44 @@
     links.forEach((a) => a.toggleAttribute("aria-current", a === now?.link));
   };
 
-  // ── The opening: ask, its window comes to the front and plays, the arrow works on it, then it floats aside for the next.
-  const stage = $("#stage"), typed = $("#typed"), hold = $("#still"), EACH = 3.6;
-  const ASKS = [["portrait", "Draw a portrait of me"], ["netflix", "Draw a system architecture for Netflix"], ["neural", "Teach me how a neural network works"],
-    ["compressor", "Teach me how a compressor works in 3D"], ["sales", "Make a sales sheet and chart it"], ["typing", "Take a typing test"]];
-  const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player); let clockAt = 0, frozen = false;
-  // Only the last seconds, so every drawing is finished by the time it floats aside
-  const fromEnd = (v) => { if (v.el) v.currentTime = 0; else if (v.readyState) v.currentTime = Math.max(0, v.duration - 3.7); else v.addEventListener("loadedmetadata", () => fromEnd(v), { once: true }); };
-  shows[0].preload = "auto";
+  // ── The opening: six windows fly out of the orb and float. Then, one after another: ask, the window comes forward
+  // and does it from the start, the arrow leaves the orb to work on it, and goes home.
+  const stage = $("#stage"), typed = $("#typed"), hold = $("#still"), INTRO = 1.6, ASK = 1.05;
+  const ASKS = [["portrait", "Draw a portrait of me", 5.4], ["netflix", "Draw a system architecture for Netflix", 4.2], ["neural", "Teach me how a neural network works", 4.6],
+    ["compressor", "Teach me how a compressor works in 3D", 4.4], ["sales", "Make a sales sheet and chart it", 4.4], ["typing", "Take a typing test", 4.2]];
+  const cards = ASKS.map(([name]) => $(`[data-card=${name}]`)), shows = cards.map(player), total = ASKS.reduce((n, a) => n + a[2], 0);
+  let clockAt = -INTRO, frozen = false;
+  // The portrait is a real recording: all of it, quickly, so you see every line being drawn
+  shows[0].preload = "auto"; shows[0].defaultPlaybackRate = shows[0].playbackRate = 2.4;
+  // Left early, a drawing is shown finished
+  const finish = (v) => { if (!v.el && v.readyState && !v.ended) v.currentTime = v.duration - 0.05; };
   function opening(dt) {
-    if (!frozen) clockAt = (clockAt + dt) % (EACH * ASKS.length + 3.6);
-    const i = Math.floor(clockAt / EACH), t = clockAt - i * EACH, done = i >= ASKS.length, home = clockAt > EACH * ASKS.length + 2.4;
-    const text = done ? "What’s next?" : ASKS[i][1], shown = text.slice(0, Math.ceil(t / 0.95 * text.length));
+    if (!frozen) { clockAt += dt; if (clockAt >= total) clockAt -= total; }
+    if (clockAt < 0) return { to: null, state: "ready" };
+    let i = 0, t = clockAt; while (t >= ASKS[i][2]) t -= ASKS[i++][2];
+    const text = ASKS[i][1], shown = text.slice(0, Math.ceil(t / 0.9 * text.length)), front = t > ASK && t < ASKS[i][2] - 0.25;
     if (typed.textContent !== shown) typed.textContent = shown || "\u00a0";
-    stage.classList.toggle("talking", !done && t < 0.95 && !frozen);
+    stage.classList.toggle("talking", t < 0.9 && !frozen);
     cards.forEach((c, k) => {
-      const front = !done && k === i && t > 1.05;
-      if (front !== c.classList.contains("front")) { c.classList.toggle("front", front); if (front) { fromEnd(shows[k]); if (shows[k + 1]) shows[k + 1].preload = "auto"; } }
-      if (front && !frozen) { if (shows[k].paused && !shows[k].ended) shows[k].play().catch(() => {}); } else if (!shows[k].paused) shows[k].pause();
-      c.classList.toggle("out", !home && (k < i || front));
+      const on = front && k === i;
+      if (on !== c.classList.contains("front")) { c.classList.toggle("front", on); if (on) shows[k].currentTime = 0; else finish(shows[k]); }
+      if (on && !frozen) { if (shows[k].paused && !shows[k].ended) shows[k].play().catch(() => {}); } else if (!shows[k].paused && (frozen || !on)) shows[k].pause();
     });
-    if (done || t < 1.05) return { to: null, state: done ? "ready" : "listening" };
-    return { to: cards[i].children[t < 2.3 ? 1 : 2], state: "working" };
+    if (!front) return { to: null, state: t < ASK ? "listening" : "ready" };
+    return { to: cards[i].children[t < ASK + 1.5 ? 1 : 2], state: "working" };
   }
-  const rest = () => shows.forEach((v) => v.pause());
+  // The windows leave the orb one by one, and are drawn back into it as it rises
+  const spread = () => { stage.classList.toggle("gone", risen > 0.5); cards.forEach((c, k) => c.classList.toggle("out", clockAt > -INTRO + 0.25 + k * 0.13 && risen < 0.42 + ((k * 5) % 6) * 0.06)); };
+  const rest = () => shows.forEach((v, k) => { if (!v.paused) v.pause(); if (cards[k].classList.contains("front")) finish(v); });
   hold.addEventListener("click", () => { frozen = !frozen; hold.textContent = frozen ? "Play" : "Pause"; });
 
   // ── The film
   const film = $("#player"), play = $("#play");
+  // Its cover is the portrait drawing itself, until you press play
+  const cover = $("#cover"); cover.defaultPlaybackRate = cover.playbackRate = 1.6;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !play.hidden && !still.matches) cover.play().catch(() => {}); else cover.pause(); }, { threshold: 0.3 }).observe($(".film__frame"));
   film.controls = false;
-  play.addEventListener("click", () => { play.hidden = true; film.controls = true; film.play().catch(() => {}); film.focus(); });
+  play.addEventListener("click", () => { play.hidden = true; cover.pause(); film.controls = true; film.play().catch(() => {}); film.focus(); });
   ["play", "pause", "ended"].forEach((e) => film.addEventListener(e, () => document.documentElement.classList.toggle("film-on", !film.paused && !film.ended)));
   film.addEventListener("pause", () => start());
 
@@ -222,8 +233,8 @@
   let last = 0, running = false;
   function frame(ms) {
     const now = ms / 1000, dt = Math.min(0.05, now - last || 0.016); last = now;
-    place();
-    const playing = stage.getBoundingClientRect().bottom > innerHeight * 0.42, s = playing ? opening(dt) : reached(); mark(); if (!playing) rest();
+    place(dt); spread();
+    const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) { rest(); cards.forEach((c) => c.classList.remove("front")); }
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
     setPhase(s.state); flyTo(s.to, now);
