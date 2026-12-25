@@ -139,8 +139,7 @@ html:not(.js) .stage__pause { display: none; }
 .things figure { margin-top: var(--space-sm); }
 .things__why p { max-width: 34em; color: var(--color-ink-2); text-wrap: pretty; }
 .things__why p::after { content: ""; display: block; height: 0.5rem; }
-.things__note { color: var(--color-ink-3); font-size: var(--text-sm); }
-.things__pause { min-height: 44px; margin-left: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.3em; }
+.things__pause { min-height: 44px; color: var(--color-ink-2); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.3em; }
 .things__pause:hover { color: var(--color-ink); }
 html:not(.js) .things__pause { display: none; }
 @media (min-width: 62rem) and (min-height: 38rem) and (prefers-reduced-motion: no-preference) {
