@@ -198,7 +198,7 @@
   const steps = $$(".steps li"), copy = $("#copy"), TOUR = [
     { long: 3.7, does: [[0, $("#space")], [1.9, $("#row")]] },
     { long: 3.6, does: [[0, copy], [1.05, $("#paste")], [2.05, $("#enter")]] },
-    { long: 7.6, does: [[0.9, $("#yes")], [4.7, $("#app")]] },
+    { long: 4.2, does: [[1.6, $("#app")]] },
   ];
   let step = -1, stepT = 0, plays = [0, 0, 0], target = copy;
   function teach(dt) {

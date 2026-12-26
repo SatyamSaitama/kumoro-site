@@ -198,14 +198,12 @@ th { width: 38%; padding-right: var(--space-lg); font-weight: 600; }
 .how { display: block; width: 100%; height: auto; margin-bottom: var(--space-md); border-radius: var(--radius-frame); }
 .w-desk { fill: oklch(0.36 0.1 262); } .w-win { fill: oklch(0.17 0.015 262); } .w-top { fill: oklch(0.28 0.015 262); } .w-panel { fill: oklch(0.96 0.008 262); } .w-glass { fill: none; stroke: oklch(0.5 0.02 262); stroke-width: 2; stroke-linecap: round; } .w-big { font-size: 16px; fill: oklch(0.22 0.03 262); } .w-caret { stroke: oklch(0.62 0.19 256); stroke-width: 2; }
 .w-rule { stroke: oklch(0.87 0.012 262); } .w-pick { fill: oklch(0.58 0.19 256); } .w-icon { fill: oklch(0.2 0.015 262); } .w-prompt { fill: none; stroke: oklch(0.97 0.005 262); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .w-name { font-size: 13px; font-weight: 600; fill: oklch(0.99 0.005 262); } .w-code { font: 400 11.5px/1 var(--font-code); fill: oklch(0.92 0.01 262); }
-.w-key { fill: oklch(0.96 0.008 262); } .w-keytext { font-size: 12px; font-weight: 600; text-anchor: middle; fill: oklch(0.22 0.03 262); } .w-ask { fill: oklch(0.97 0.006 262); } .w-asktext { font-size: 11px; text-anchor: middle; fill: oklch(0.32 0.02 262); } .w-asktext--b { font-size: 12.5px; font-weight: 700; } .w-asktext--y { font-weight: 650; fill: oklch(0.99 0.005 262); } .w-no { fill: oklch(0.88 0.01 262); } .w-yes { fill: oklch(0.55 0.19 256); }
+.w-key { fill: oklch(0.96 0.008 262); } .w-keytext { font-size: 12px; font-weight: 600; text-anchor: middle; fill: oklch(0.22 0.03 262); }
 /* The steps play one after another; .on is the one playing. At rest each is its finished picture. */
 .how { transition: box-shadow 0.3s; } .on .how { box-shadow: 0 0 0 2px var(--color-ink-3); }
-.w-press { transform-box: fill-box; transform-origin: center; } .w-later, .w-app { opacity: 0; }
+.w-press { transform-box: fill-box; transform-origin: center; }
 .go .w-press { animation: w-press 0.32s ease-out var(--d); } .go .w-types { animation: w-types 0.72s steps(1) 1.06s backwards; } .go .w-pastes { animation: w-pastes 0.01s linear 1.75s backwards; }
-.go .w-later { opacity: 1; animation: g-show 0.01s linear var(--d) both; } .go .w-app { opacity: 1; animation: g-pop 0.45s var(--ease-out) var(--d) both; transform-box: fill-box; transform-origin: center; }
-.go .w-dialog { animation: g-pop 0.35s var(--ease-out) 0.8s backwards, w-leave 0.25s ease-in 2.6s forwards; transform-box: fill-box; transform-origin: center; }
-@keyframes w-press { 40% { transform: translateY(2px) scale(0.94); filter: brightness(0.78); } } @keyframes w-pastes { from { transform: translate(-94px, -16px); } } @keyframes w-leave { to { opacity: 0; transform: scale(0.94); } }
+@keyframes w-press { 40% { transform: translateY(2px) scale(0.94); filter: brightness(0.78); } } @keyframes w-pastes { from { transform: translate(-94px, -16px); } }
 @keyframes w-types { 0% { transform: translateX(-63.0px); } 12.5% { transform: translateX(-54.7px); } 25% { transform: translateX(-45.9px); } 37.5% { transform: translateX(-40.0px); } 50% { transform: translateX(-26.4px); } 62.5% { transform: translateX(-22.7px); } 75% { transform: translateX(-13.7px); } 87.5% { transform: translateX(-5.2px); } 100% { transform: none; } }
 .ask { border-bottom: 1px solid var(--color-rule); } .ask summary { padding: var(--space-md) 0; cursor: pointer; font-weight: 500; } .ask p { max-width: 44rem; padding-bottom: var(--space-md); color: var(--color-on-night-2); }
 .code + .ask { margin-top: var(--space-lg); }
