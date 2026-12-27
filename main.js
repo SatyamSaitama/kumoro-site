@@ -104,17 +104,16 @@
   // Once it's drawn, the arrow goes to the button.
   const PEN = [[42,51],[42,51],[42,51],[56,38],[39,42],[39,42],[39,42],[39,42],[40,18],[46,19],[53,22],[48,25],[45,22],[43,20],[52,19],[44,32],[52,32],[52,32],[45,35],[45,35],[52,35],[52,34],[51,35],[47,38],[50,44],[50,44],[49,44],[50,38],[50,38],[49,47],[50,49],[50,51],[50,51],[50,53],[50,53],[41,53],[48,56],[48,56],[48,62],[40,61],[41,62],[56,59],[42,75],[45,75],[48,72],[55,71],[56,68],[28,81],[70,73],[70,91],[70,91],[48,85],[61,86],[61,87],[61,92],[61,92],[61,92],[61,95],[61,95],[20,79],[26,74],[19,92],[17,92],[17,92],[23,78],[23,78],[74,69],[81,63],[80,85],[78,88],[77,93],[74,72],[74,72]], tip = { x: 96, y: 12 }; let drawing = false;
   function draw(dt) {
-    const c = $("#cover"), f = c.parentElement.getBoundingClientRect(), b = $("#play span").getBoundingClientRect(), i = c.currentTime * 10;
+    const c = $("#cover"), i = c.currentTime * 10;
     drawing = !c.paused && i > 2 && i < PEN.length - 1;
     let to = [96, 12]; if (drawing) { const p = PEN[Math.floor(i)], q = PEN[Math.floor(i) + 1], t = i % 1; to = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }
-    else if (b.width) to = [(b.left + b.width * 0.95 - f.left) / f.width * 100, (b.top + b.height * 0.85 - f.top) / f.height * 100];
     const k = 1 - Math.exp(-dt * (drawing ? 14 : 6)); tip.x += (to[0] - tip.x) * k; tip.y += (to[1] - tip.y) * k;
   }
   function pointOf(el, resting) {
     if (!el) return homePoint();
-    if (el.id === "play" && !resting) { const f = el.parentElement.getBoundingClientRect(); return { x: f.left + f.width * tip.x / 100, y: f.top + f.height * tip.y / 100 }; }
+    if (el.id === "portrait" && !resting) { const f = el.parentElement.getBoundingClientRect(); return { x: f.left + f.width * tip.x / 100, y: f.top + f.height * tip.y / 100 }; }
     const r = el.getBoundingClientRect();
-    if (el.dataset.at) { const [x, y] = el.dataset.at.split(" ").map(Number), b = el.id === "play" ? el.firstElementChild.getBoundingClientRect() : r; return { x: Math.min(b.left + b.width * x, innerWidth - 32), y: b.top + b.height * y }; }
+    if (el.dataset.at) { const [x, y] = el.dataset.at.split(" ").map(Number); return { x: Math.min(r.left + r.width * x, innerWidth - 32), y: r.top + r.height * y }; }
     return { x: Math.min(r.right + 8, innerWidth - 32), y: r.top + r.height * (el.closest(".things") ? 0.15 : 0.62) };     // just after the words of a request, clear of what's under it
   }
   function flyTo(el, now) {
@@ -300,30 +299,14 @@
   stage.classList.add("moving"); if (light) rocket(0, 0);
   hold.addEventListener("click", () => { frozen = !frozen; hold.textContent = frozen ? "Play" : "Pause"; });
 
-  // ── The film
-  // It lives on YouTube, and nothing of YouTube's is loaded until you press play. YouTube then says when it plays and pauses.
-  const film = { paused: true, box: $("#player") }, play = $("#play");
-  // Its cover is the portrait being drawn, and the person asking for it, until you press play
+  // Keep the portrait and camera clips running together while visible.
   const cover = $("#cover"), me = $("#me"); cover.defaultPlaybackRate = cover.playbackRate = 1.6;
-  let filmSeen = false; const runCover = () => { const on = filmSeen && !play.hidden && !still.matches; [cover, me].forEach((v) => on ? v.play().catch(() => {}) : v.pause()); };
+  let filmSeen = false; const runCover = () => { const on = filmSeen && !still.matches; [cover, me].forEach((v) => on ? v.play().catch(() => {}) : v.pause()); };
   new IntersectionObserver(([e]) => { filmSeen = e.isIntersecting; runCover(); }, { threshold: 0.3 }).observe($(".film__frame"));
   // Phones stop clips when you leave the page, and in Low Power Mode they wait for a touch
   const again = () => { if (!document.hidden) { runAll(); runCover(); } };
   document.addEventListener("visibilitychange", again); addEventListener("pageshow", again);
   addEventListener("touchend", (e) => { if (!videos.includes(e.target)) again(); }, { passive: true });
-  const showing = (on) => { film.paused = !on; document.documentElement.classList.toggle("film-on", on); if (!on) start(); };
-  play.addEventListener("click", () => {
-    play.hidden = true; cover.pause(); me.pause();
-    const f = document.createElement("iframe"); f.title = "The film, on YouTube"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
-    f.src = `https://www.youtube-nocookie.com/embed/${film.box.dataset.film}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-    f.addEventListener("load", () => f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', "https://www.youtube-nocookie.com"));
-    addEventListener("message", (e) => {
-      if (e.source !== f.contentWindow) return;
-      let d; try { d = JSON.parse(e.data); } catch { return; }
-      const state = d.event === "onStateChange" ? d.info : d.info?.playerState; if (state === 1) showing(true); else if (state === 0 || state === 2) showing(false);
-    });
-    film.box.append(f); f.focus();
-  });
 
   // ── Every frame
   let last = 0, running = false, owed = 0;
@@ -333,12 +316,11 @@
     const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) choose(-1);
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
-    draw(dt); setPhase(drawing && s.to?.id === "play" ? "working" : s.state); flyTo(s.to, now);
+    draw(dt); setPhase(drawing && s.to?.id === "portrait" ? "working" : s.state); flyTo(s.to, now);
     flight(now);
     // On a phone the orb is redrawn 30 times a second, and 15 once it's small in the bar. Its glow is too soft for that to show.
     if (!light || owed > (risen > 0.985 ? 0.06 : 0.03)) { drawCloud(now, owed, voice); drawHome(now, voice); owed = 0; }
-    // Nothing to draw while the film plays: it has its own orb, and the battery is yours
-    running = !still.matches && film.paused; if (running) requestAnimationFrame(frame);
+    running = !still.matches; if (running) requestAnimationFrame(frame);
   }
   const quiet = () => { place(); away = false; stop = null; cards.forEach((c) => ["transform", "opacity", "zIndex", "filter"].forEach((p) => c.style[p] = "")); rocket(0, 1); const s = reached(); mark(); setPhase(s.state); look = LOOK[phase]; drawCloud(0, 0, 0); drawHome(0, 0); };
   const start = () => { videos.forEach((v) => v.controls = still.matches); if (still.matches) { quiet(); addEventListener("scroll", quiet, { passive: true }); } else { removeEventListener("scroll", quiet); if (!running) { running = true; requestAnimationFrame(frame); } } };
