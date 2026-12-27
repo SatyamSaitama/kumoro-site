@@ -189,37 +189,10 @@
   function reached() {
     let best = stops[0]; const line = innerHeight * 0.85, atEnd = scrollY + innerHeight > document.documentElement.scrollHeight - 40;
     if (atEnd) return stops.at(-1);
-    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to && !s.link && !s.tour ? pointOf(s.to, true).y : s.el.getBoundingClientRect().top) < (s.link ? innerHeight * 0.35 : line)) best = s; }
+    for (const s of stops) if (!s.thing || !pinned.matches) { if ((s.to && !s.link ? pointOf(s.to, true).y : s.el.getBoundingClientRect().top) < (s.link ? innerHeight * 0.35 : line)) best = s; }
     if (pinned.matches) { const r = track.getBoundingClientRect(); if (r.top < innerHeight * 0.45 && r.bottom > innerHeight * 0.8) best = stops.filter((s) => s.thing)[wanted()]; }
     return best;
   }
-
-  // ── The install steps, played one after another, twice, with the arrow doing each thing. When, and on what:
-  const steps = $$(".steps li"), copy = $("#copy"), TOUR = [
-    { long: 3.7, does: [[0, $("#space")], [1.9, $("#row")]] },
-    { long: 3.6, does: [[0, copy], [1.05, $("#paste")], [2.05, $("#enter")]] },
-    { long: 4.2, does: [[1.6, $("#app")]] },
-  ];
-  let step = -1, stepT = 0, plays = [0, 0, 0], target = copy;
-  function teach(dt) {
-    const box = steps[0].parentElement.getBoundingClientRect();
-    if (box.bottom < 0 || box.top > innerHeight) {      // out of sight: ready to play again
-      if (plays.some(Boolean)) { plays = [0, 0, 0]; step = -1; target = copy; steps.forEach((li) => li.classList.remove("go", "on")); }
-      return;
-    }
-    const near = steps.map((li) => { const r = $(".how", li).getBoundingClientRect(), y = r.top + r.height / 2; return y > 90 && y < innerHeight - 20; });
-    stepT += dt;
-    if (step < 0 || stepT > TOUR[step].long || !near[step]) {
-      const next = [1, 2, 3].map((n) => (step + n + 3) % 3).find((n) => near[n] && plays[n] < 2) ?? -1;
-      steps.forEach((li, n) => li.classList.toggle("on", n === next));
-      if (next >= 0) { const c = steps[next].classList; c.remove("go"); void steps[next].offsetWidth; c.add("go"); plays[next]++; stepT = 0; } else target = copy;
-      step = next;
-    }
-    if (step < 0) return;
-    target = TOUR[step].does.filter(([at]) => stepT >= at).at(-1)?.[1] || target;
-    if (target.getBoundingClientRect().top > innerHeight - 10) target = TOUR[step].does.at(-1)[1];     // on a phone, Copy is far below
-  }
-  stops.push({ el: steps[0], get to() { return target; }, state: "working", tour: true });
 
   // Each part of the article: the arrow points at its name in the contents, or at its heading where there are none
   const toc = $(".toc"), links = $$(".toc a");
@@ -352,16 +325,6 @@
     film.box.append(f); f.focus();
   });
 
-  $$("[data-copy]").forEach((button) => {
-    let again; const text = $("#" + button.dataset.copy);
-    button.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(text.textContent.trim()); button.textContent = "Copied"; window.goatcounter?.count?.({ path: "copied-install-line", title: "Copied the install line", event: true }); }
-      catch { getSelection().selectAllChildren(text); button.textContent = "Press ⌘C"; }
-      $("#said").textContent = button.textContent === "Copied" ? "Install command copied" : "Command selected. Press Command C to copy";
-      clearTimeout(again); again = setTimeout(() => { button.textContent = "Copy"; $("#said").textContent = ""; }, 2000);
-    });
-  });
-
   // ── Every frame
   let last = 0, running = false, owed = 0;
   function frame(ms) {
@@ -370,7 +333,7 @@
     const playing = risen < 0.62, s = playing ? opening(dt) : reached(); mark(); if (!playing) choose(-1);
     // It "hears" someone while it is home: a gentle, uneven voice level
     const voice = !away && phase === "listening" ? clamp(0.3 + 0.3 * sin(now * 7.3) * sin(now * 2.1) + 0.15 * sin(now * 13)) : 0;
-    draw(dt); teach(dt); setPhase(drawing && s.to?.id === "play" ? "working" : s.state); flyTo(s.to, now);
+    draw(dt); setPhase(drawing && s.to?.id === "play" ? "working" : s.state); flyTo(s.to, now);
     flight(now);
     // On a phone the orb is redrawn 30 times a second, and 15 once it's small in the bar. Its glow is too soft for that to show.
     if (!light || owed > (risen > 0.985 ? 0.06 : 0.03)) { drawCloud(now, owed, voice); drawHome(now, voice); owed = 0; }
