@@ -163,9 +163,48 @@
   </div>
 
   <section class="yours" id="get" style="text-align:center;padding-bottom:var(--space-4xl)">
-    <h2><span data-stop="home" data-state="ready">Join the private beta</span></h2>
-    <p class="code__note" style="max-width:38rem">Currently available for Mac. Tell us what you’d like Kumoro to help you do and which operating system you use.</p>
-    <div class="start"><a class="btn" href="mailto:hello@kumoro.app?subject=Kumoro%20early%20access">Email hello@kumoro.app</a></div>
+    <h2><span data-stop="home" data-state="ready">Join the waitlist</span></h2>
+  <p class="code__note" style="max-width:38rem">Enter your email and we’ll let you know when Kumoro is available.</p>
+  <form id="waitlist-form" style="display:grid;justify-items:center;gap:1rem;max-width:30rem;margin:1.5rem auto">
+    <label for="waitlist-email">Email address</label>
+    <input id="waitlist-email" name="email" type="email" autocomplete="email" maxlength="254" required style="width:100%;box-sizing:border-box;padding:.8rem;border:1px solid currentColor;border-radius:.4rem;font:inherit">
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAHD45kbhPu6fLxKG"></div>
+    <button class="btn" type="submit">Join the waitlist</button>
+    <p id="waitlist-status" class="code__note" role="status" aria-live="polite"></p>
+  </form>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script>
+    (() => {
+      const form = document.getElementById("waitlist-form");
+      const email = document.getElementById("waitlist-email");
+      const status = document.getElementById("waitlist-status");
+      const button = form.querySelector("button");
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        let token;
+        try { token = window.turnstile?.getResponse(); } catch { token = ""; }
+        if (!token) { status.textContent = "Please complete the verification."; return; }
+        button.disabled = true;
+        status.textContent = "Joining…";
+        try {
+          const response = await fetch("https://kumoro-waitlist.satyam-akatsuki.workers.dev/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email.value, token })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.ok) throw new Error(result.error || "Please try again.");
+          form.reset();
+          status.textContent = "You’re on the waitlist. Thank you!";
+        } catch (error) {
+          status.textContent = error.message || "Unable to join. Please try again.";
+        } finally {
+          try { window.turnstile?.reset(); } catch {}
+          button.disabled = false;
+        }
+      });
+    })();
+  </script>
     <p class="code__note">For Apple silicon Macs (M1 or newer) running macOS 14 or later.</p>
   </section>
 </main>
